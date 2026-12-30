@@ -17,7 +17,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { createAudioContext, exportVideo, pickMimeType, type ExportResult } from "@/lib/export";
+import { canExport, createAudioContext, exportVideo, type ExportResult } from "@/lib/export";
 import { formatTime } from "@/lib/media";
 import { decodeCustom, loadMusic, musicName, playMusic, TRACKS, type MusicChoice } from "@/lib/music";
 import type { Project } from "@/lib/renderer";
@@ -220,7 +220,7 @@ export function EditStep({
 
   const download = async () => {
     setError(null);
-    if (pickMimeType() === null) {
+    if (!canExport()) {
       setError("Browser ini belum mendukung pembuatan video. Coba buka Momenku di Chrome atau Safari terbaru.");
       return;
     }

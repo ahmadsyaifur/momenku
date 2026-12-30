@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { createAudioContext } from "@/lib/export";
 import { formatTime } from "@/lib/media";
 import { loadMusic, playMusic, type MusicChoice } from "@/lib/music";
-import { Renderer, type Project } from "@/lib/renderer";
+import { Renderer, takeWarm, type Project } from "@/lib/renderer";
 import type { CaptionPart } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -113,9 +113,9 @@ export function Player({
 
   useEffect(() => {
     let alive = true;
-    const renderer = new Renderer(projectRef.current);
-    renderer
-      .load()
+    const reused = takeWarm(projectRef.current);
+    const renderer = reused ?? new Renderer(projectRef.current);
+    (reused ? Promise.resolve() : renderer.load())
       .then(async () => {
         if (!alive) return renderer.dispose();
         renderer.project = projectRef.current;

@@ -5,20 +5,10 @@ export type MediaItem = {
   src: string;
   thumb: string;
   duration?: number;
-  sample?: boolean;
 };
 
 export const MAX_MEDIA = 30;
 export const MAX_FILE_MB = 300;
-
-export const SAMPLE_MEDIA: MediaItem[] = [
-  { id: "s-tebing", kind: "image", name: "Tebing senja", src: "/contoh/tebing.jpg", thumb: "/contoh/tebing.jpg", sample: true },
-  { id: "s-hutan", kind: "image", name: "Hutan pinus", src: "/contoh/hutan.jpg", thumb: "/contoh/hutan.jpg", sample: true },
-  { id: "s-danau", kind: "image", name: "Danau biru", src: "/contoh/danau.jpg", thumb: "/contoh/danau.jpg", sample: true },
-  { id: "s-salju", kind: "image", name: "Kemah salju", src: "/contoh/salju.jpg", thumb: "/contoh/salju.jpg", sample: true },
-  { id: "s-pantai", kind: "image", name: "Tebing pantai", src: "/contoh/pantai.jpg", thumb: "/contoh/pantai.jpg", sample: true },
-  { id: "s-laut", kind: "video", name: "Bawah laut", src: "/contoh/laut.mp4", thumb: "/contoh/laut.jpg", duration: 5, sample: true },
-];
 
 let counter = 0;
 
@@ -176,7 +166,6 @@ export async function importFile(file: File): Promise<MediaItem> {
 }
 
 export function releaseMedia(item: MediaItem) {
-  if (item.sample) return;
   URL.revokeObjectURL(item.src);
   URL.revokeObjectURL(item.thumb);
 }

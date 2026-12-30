@@ -14,6 +14,8 @@ type Source = {
   still: HTMLImageElement;
   video?: HTMLVideoElement;
   backdrop: HTMLCanvasElement;
+  override?: HTMLCanvasElement | OffscreenCanvas;
+  graded?: { key: string; image: HTMLCanvasElement; backdrop: HTMLCanvasElement };
 };
 
 function sizeOf(el: HTMLImageElement | HTMLVideoElement): [number, number] {
@@ -41,10 +43,15 @@ function drawCover(
   ctx.drawImage(el, dx, dy, dw, dh);
 }
 
-function makeBackdrop(img: HTMLImageElement): HTMLCanvasElement {
+function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
-  c.width = 24;
-  c.height = 30;
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+
+function makeBackdrop(img: HTMLImageElement): HTMLCanvasElement {
+  const c = makeCanvas(24, 30);
   const ctx = c.getContext("2d")!;
   drawCover(ctx, img, img.naturalWidth, img.naturalHeight, 0, 0, c.width, c.height);
   ctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -78,7 +85,12 @@ const rand = (i: number) => {
 };
 
 type Grade = [GlobalCompositeOperation, string][];
-const GRADES: Record<Exclude<StyleId, "nostalgia">, Grade> = {
+const GRADES: Record<StyleId, Grade> = {
+  nostalgia: [
+    ["color", "rgba(170,120,60,0.55)"],
+    ["soft-light", "rgba(255,190,110,0.45)"],
+    ["source-over", "rgba(255,240,210,0.08)"],
+  ],
   ceria: [
     ["saturation", "rgba(255,120,0,0.16)"],
     ["soft-light", "rgba(255,214,150,0.35)"],
@@ -133,6 +145,10 @@ export class Renderer {
   private layerCtx: CanvasRenderingContext2D;
   private under: HTMLCanvasElement;
   private underCtx: CanvasRenderingContext2D;
+  private overlay: { key: string; canvas: HTMLCanvasElement } | null = null;
+  private captionCache = new Map<string, HTMLCanvasElement>();
+  private shade: { key: string; canvas: HTMLCanvasElement } | null = null;
+  private stackBg: { key: string; canvas: HTMLCanvasElement } | null = null;
   private fontFamily: string;
   private bodyFamily: string;
   project: Project;
@@ -233,13 +249,73 @@ export class Renderer {
     }
   }
 
-  private grade(ctx: CanvasRenderingContext2D, id: Exclude<StyleId, "nostalgia">, x: number, y: number, w: number, h: number) {
+  private grade(ctx: CanvasRenderingContext2D, id: StyleId, x: number, y: number, w: number, h: number) {
     for (const [op, color] of GRADES[id]) {
       ctx.globalCompositeOperation = op;
       ctx.fillStyle = color;
       ctx.fillRect(x, y, w, h);
     }
     ctx.globalCompositeOperation = "source-over";
+  }
+
+  private grainOver(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    const id = this.project.style.id;
+    if (id !== "nostalgia" && id !== "sinema") return;
+    ctx.globalAlpha = 0.06;
+    ctx.globalCompositeOperation = "overlay";
+    ctx.drawImage(this.grain, x, y, w, h);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  private get lookKey() {
+    return `${this.project.style.id}:${this.W}x${this.H}`;
+  }
+
+  /** Color-grades a still once and reuses it for every frame. */
+  private gradedStill(s: Source) {
+    const key = this.lookKey;
+    if (s.graded?.key === key) return s.graded;
+    const { W, H } = this;
+    const [sw, sh] = sizeOf(s.still);
+    const ratio = sw / sh / (W / H);
+    const fit = ratio > 1.6 || ratio < 0.62 ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh);
+    const scale = Math.min(1, fit * (1 + this.project.style.motion));
+    const image = makeCanvas(sw * scale, sh * scale);
+    const ctx = image.getContext("2d")!;
+    ctx.drawImage(s.still, 0, 0, image.width, image.height);
+    this.grade(ctx, this.project.style.id, 0, 0, image.width, image.height);
+    this.grainOver(ctx, 0, 0, image.width, image.height);
+    const backdrop = makeCanvas(s.backdrop.width, s.backdrop.height);
+    const bctx = backdrop.getContext("2d")!;
+    bctx.drawImage(s.backdrop, 0, 0);
+    this.grade(bctx, this.project.style.id, 0, 0, backdrop.width, backdrop.height);
+    if (s.graded) {
+      s.graded.image.width = s.graded.image.height = 0;
+    }
+    s.graded = { key, image, backdrop };
+    return s.graded;
+  }
+
+  /** Frees graded copies of photos that are no longer on screen. */
+  private trimCache(current: number) {
+    this.sources.forEach((s, i) => {
+      if (s.graded && (i < current - 1 || i > current + 1) && !(this.intro > 0 && current === 0 && i < 5)) {
+        s.graded.image.width = s.graded.image.height = 0;
+        s.graded = undefined;
+      }
+    });
+  }
+
+  private frameOf(s: Source): { el: CanvasImageSource; w: number; h: number; backdrop: HTMLCanvasElement; live: boolean } {
+    if (s.override) {
+      return { el: s.override, w: s.override.width, h: s.override.height, backdrop: s.backdrop, live: true };
+    }
+    if (s.video && s.video.readyState >= 2) {
+      return { el: s.video, w: s.video.videoWidth, h: s.video.videoHeight, backdrop: s.backdrop, live: true };
+    }
+    const g = this.gradedStill(s);
+    return { el: g.image, w: g.image.width, h: g.image.height, backdrop: g.backdrop, live: false };
   }
 
   private drawSource(ctx: CanvasRenderingContext2D, index: number, time: number) {
@@ -249,8 +325,7 @@ export class Renderer {
     const slot = this.slot;
     const start = this.startOf(index);
     const p = clamp01((time - start) / (slot + this.fade));
-    const el = s.video && s.video.readyState >= 2 ? s.video : s.still;
-    const [sw, sh] = sizeOf(el);
+    const { el, w: sw, h: sh, backdrop, live } = this.frameOf(s);
     const dir = index % 2 === 0 ? 1 : -1;
     const motion = s.video ? style.motion * 0.3 : style.motion;
     const zoom = 1 + motion * (dir > 0 ? p : 1 - p);
@@ -266,12 +341,10 @@ export class Renderer {
       ctx.scale(1 + motion * 0.4 * p, 1 + motion * 0.4 * p);
       const fw = W - m * 2;
       const fh = H - m * 2;
-      ctx.shadowColor = "rgba(0,0,0,0.5)";
-      ctx.shadowBlur = 30;
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillRect(-fw / 2 + 8, -fh / 2 + 12, fw, fh);
       ctx.fillStyle = "#f1e4c8";
       ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
-      ctx.shadowBlur = 0;
-      ctx.shadowColor = "transparent";
       const ix = -fw / 2 + 22;
       const iy = -fh / 2 + 22;
       const iw = fw - 44;
@@ -280,23 +353,17 @@ export class Renderer {
       ctx.rect(ix, iy, iw, ih);
       ctx.clip();
       drawCover(ctx, el, sw, sh, ix, iy, iw, ih, zoom, pan, 0);
-      ctx.globalCompositeOperation = "color";
-      ctx.fillStyle = "rgba(170,120,60,0.55)";
-      ctx.fillRect(ix, iy, iw, ih);
-      ctx.globalCompositeOperation = "soft-light";
-      ctx.fillStyle = "rgba(255,190,110,0.45)";
-      ctx.fillRect(ix, iy, iw, ih);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = "rgba(255,240,210,0.08)";
-      ctx.fillRect(ix, iy, iw, ih);
+      if (live) {
+        this.grade(ctx, style.id, ix, iy, iw, ih);
+        this.grainOver(ctx, ix, iy, iw, ih);
+      }
       ctx.restore();
       return;
     }
 
     const ratio = sw / sh / (W / H);
     if (ratio > 1.6 || ratio < 0.62) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(s.backdrop, -20, -20, W + 40, H + 40);
+      ctx.drawImage(backdrop, -20, -20, W + 40, H + 40);
       const fit = Math.min(W / sw, H / sh) * zoom;
       const dw = sw * fit;
       const dh = sh * fit;
@@ -304,8 +371,10 @@ export class Renderer {
     } else {
       drawCover(ctx, el, sw, sh, 0, 0, W, H, zoom, pan, -pan * 0.4);
     }
-    this.grade(ctx, style.id, 0, 0, W, H);
-
+    if (live) {
+      this.grade(ctx, style.id, 0, 0, W, H);
+      this.grainOver(ctx, 0, 0, W, H);
+    }
     ctx.restore();
   }
 
@@ -318,17 +387,23 @@ export class Renderer {
     const settle = intro - open;
     const step = Math.min(0.38, (settle * 0.6) / count);
 
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#ffcf8a");
-    bg.addColorStop(1, "#f59a6b");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(255,255,255,0.18)";
-    for (let k = 0; k < 14; k++) {
-      ctx.beginPath();
-      ctx.arc(rand(k) * W, rand(k + 50) * H, (20 + rand(k + 9) * 70) * unit, 0, Math.PI * 2);
-      ctx.fill();
+    if (this.stackBg?.key !== this.lookKey) {
+      const c = makeCanvas(W, H);
+      const b = c.getContext("2d")!;
+      const bg = b.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#ffcf8a");
+      bg.addColorStop(1, "#f59a6b");
+      b.fillStyle = bg;
+      b.fillRect(0, 0, W, H);
+      b.fillStyle = "rgba(255,255,255,0.18)";
+      for (let k = 0; k < 14; k++) {
+        b.beginPath();
+        b.arc(rand(k) * W, rand(k + 50) * H, (20 + rand(k + 9) * 70) * unit, 0, Math.PI * 2);
+        b.fill();
+      }
+      this.stackBg = { key: this.lookKey, canvas: c };
     }
+    ctx.drawImage(this.stackBg.canvas, 0, 0);
 
     const cardW = Math.min(W * 0.6, H * 0.38);
     const cardH = cardW * 1.18;
@@ -372,19 +447,17 @@ export class Renderer {
         continue;
       }
 
-      const img = this.sources[index].still;
+      const img = this.gradedStill(this.sources[index]).image;
       ctx.save();
       ctx.globalAlpha = clamp01(t * 3);
       ctx.translate(cx + ox, cy + oy - (1 - e) * H * 0.5);
       ctx.rotate(angle + (1 - e) * 0.4 * (k % 2 ? 1 : -1));
       const sc = 1 + (1 - e) * 0.25;
       ctx.scale(sc, sc);
-      ctx.shadowColor = "rgba(80,40,10,0.35)";
-      ctx.shadowBlur = 24 * unit;
-      ctx.shadowOffsetY = 10 * unit;
+      ctx.fillStyle = "rgba(80,40,10,0.18)";
+      ctx.fillRect(-cardW / 2 + 4 * unit, -cardH / 2 + 12 * unit, cardW, cardH);
       ctx.fillStyle = "#fffdf8";
       ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
-      ctx.shadowColor = "transparent";
       const ix = -cardW / 2 + border;
       const iy = -cardH / 2 + border;
       const iw = cardW - border * 2;
@@ -397,8 +470,7 @@ export class Renderer {
         this.drawSource(this.layerCtx, 0, intro);
         drawCover(ctx, this.layer, W, H, ix, iy, iw, ih);
       } else {
-        drawCover(ctx, img, img.naturalWidth, img.naturalHeight, ix, iy, iw, ih);
-        this.grade(ctx, "ceria", ix, iy, iw, ih);
+        drawCover(ctx, img, img.width, img.height, ix, iy, iw, ih);
       }
       ctx.restore();
     }
@@ -467,42 +539,63 @@ export class Renderer {
     }
   }
 
-  private drawEffects(ctx: CanvasRenderingContext2D, time: number) {
+  private drawEffects(ctx: CanvasRenderingContext2D) {
     const { W, H } = this;
     const id = this.project.style.id;
-    ctx.save();
-    if (id === "nostalgia") {
-      ctx.globalAlpha = 0.07;
-      ctx.globalCompositeOperation = "overlay";
-      const ox = (Math.floor(time * 12) * 37) % 40;
-      ctx.drawImage(this.grain, -ox, -ox, W + 40, H + 40);
+    if (id !== "ceria" && id !== "ultah") {
+      if (this.overlay?.key !== this.lookKey) {
+        const c = makeCanvas(W / 2, H / 2);
+        const o = c.getContext("2d")!;
+        o.scale(0.5, 0.5);
+        const R = Math.max(W, H);
+        const v = o.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, R * 0.75);
+        v.addColorStop(0, "rgba(0,0,0,0)");
+        v.addColorStop(1, id === "konser" ? "rgba(10,0,25,0.7)" : id === "sinema" ? "rgba(0,8,14,0.45)" : id === "nikah" ? "rgba(60,30,20,0.3)" : "rgba(0,0,0,0.45)");
+        o.fillStyle = v;
+        o.fillRect(0, 0, W, H);
+        this.overlay = { key: this.lookKey, canvas: c };
+      }
+      ctx.drawImage(this.overlay.canvas, 0, 0, W, H);
     }
     if (id === "sinema") {
-      ctx.globalAlpha = 0.06;
-      ctx.globalCompositeOperation = "overlay";
-      const ox = (Math.floor(time * 24) * 29) % 40;
-      ctx.drawImage(this.grain, -ox, -ox, W + 40, H + 40);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
       const bar = H * (W > H ? 0.12 : 0.09);
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, bar);
       ctx.fillRect(0, H - bar, W, bar);
     }
-    ctx.restore();
-
-    if (id !== "ceria" && id !== "ultah") {
-      const R = Math.max(W, H);
-      const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, R * 0.75);
-      v.addColorStop(0, "rgba(0,0,0,0)");
-      v.addColorStop(1, id === "konser" ? "rgba(10,0,25,0.7)" : id === "sinema" ? "rgba(0,8,14,0.45)" : id === "nikah" ? "rgba(60,30,20,0.3)" : "rgba(0,0,0,0.45)");
-      ctx.fillStyle = v;
-      ctx.fillRect(0, 0, W, H);
-    }
   }
 
   private drawCaption(ctx: CanvasRenderingContext2D, caption: Caption, alpha: number, lift = 0) {
     if (!hasCaption(caption) || alpha <= 0) return;
+    const key = `${this.lookKey}|${caption.top}|${caption.main}|${caption.bottom}`;
+    let layer = this.captionCache.get(key);
+    if (!layer) {
+      if (this.captionCache.size > 4) this.captionCache.clear();
+      layer = makeCanvas(this.W, this.H);
+      this.paintCaption(layer.getContext("2d")!, caption);
+      this.captionCache.set(key, layer);
+    }
+    const size = `${this.W}x${this.H}`;
+    if (this.shade?.key !== size) {
+      const c = makeCanvas(1, this.H);
+      const g = c.getContext("2d")!;
+      const grad = g.createLinearGradient(0, this.H * 0.35, 0, this.H);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(0.45, "rgba(0,0,0,0.35)");
+      grad.addColorStop(1, "rgba(0,0,0,0.78)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 1, this.H);
+      this.shade = { key: size, canvas: c };
+    }
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(this.shade.canvas, 0, 0, this.W, this.H);
+    ctx.drawImage(layer, 0, lift * this.unit);
+    ctx.globalAlpha = 1;
+  }
+
+  private paintCaption(ctx: CanvasRenderingContext2D, caption: Caption) {
+    const alpha = 1;
+    const lift = 0;
     const { style, format } = this.project;
     const W = format.width;
     const H = format.height;
@@ -514,12 +607,6 @@ export class Renderer {
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    const grad = ctx.createLinearGradient(0, H * 0.35, 0, H);
-    grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(0.45, "rgba(0,0,0,0.35)");
-    grad.addColorStop(1, "rgba(0,0,0,0.78)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
 
     const bold = style.id === "ceria" || style.id === "konser" || style.id === "ultah";
     const weight = bold ? 700 : 500;
@@ -602,12 +689,13 @@ export class Renderer {
     } else {
       const slot = this.slot;
       const i = this.indexAt(time);
+      this.trimCache(i);
       this.drawSource(ctx, i, Math.max(time, intro));
       const next = intro + (i + 1) * slot;
       if (i < n - 1 && time > next - this.fade) {
         this.drawTransition(ctx, i, time, clamp01((time - (next - this.fade)) / this.fade));
       }
-      this.drawEffects(ctx, time);
+      this.drawEffects(ctx);
     }
 
     if (part) {
@@ -638,8 +726,27 @@ export class Renderer {
     ctx.restore();
   }
 
+  /** Video clips with the timeline window in which each one is visible. */
+  clips() {
+    return this.sources.flatMap((s, i) =>
+      s.video
+        ? [{ index: i, src: s.item.src, start: this.startOf(i), end: this.intro + (i + 1) * this.slot, duration: s.video.duration || 1 }]
+        : [],
+    );
+  }
+
+  setClipFrame(index: number, frame: HTMLCanvasElement | OffscreenCanvas | undefined) {
+    this.sources[index].override = frame;
+  }
+
+  async seekClip(index: number, time: number) {
+    const v = this.sources[index].video;
+    if (v) await seekVideo(v, (time - this.startOf(index)) % (v.duration || 1));
+  }
+
   dispose() {
     for (const s of this.sources) {
+      if (s.graded) s.graded.image.width = s.graded.image.height = 0;
       if (s.video) {
         s.video.pause();
         s.video.removeAttribute("src");
@@ -647,6 +754,9 @@ export class Renderer {
       }
     }
     this.sources = [];
+    this.captionCache.clear();
+    this.layer.width = this.layer.height = 0;
+    this.under.width = this.under.height = 0;
   }
 }
 
@@ -665,4 +775,24 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
   }
   if (line) lines.push(line);
   return lines;
+}
+
+let warm: Renderer | null = null;
+
+/** Keeps a loaded renderer so the editor preview can reuse it. */
+export function keepWarm(renderer: Renderer) {
+  warm?.dispose();
+  warm = renderer;
+}
+
+export function takeWarm(project: Project): Renderer | null {
+  const r = warm;
+  warm = null;
+  if (!r) return null;
+  if (r.project.items !== project.items) {
+    r.dispose();
+    return null;
+  }
+  r.project = project;
+  return r;
 }

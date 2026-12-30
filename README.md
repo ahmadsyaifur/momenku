@@ -36,11 +36,11 @@ npm start
 - `src/lib/renderer.ts` — penggambaran frame video di canvas
 - `src/lib/music.ts` — pemuatan dan pemutaran musik latar
 - `public/musik/` — musik bawaan, dibuat dengan `scripts/compose-music.ts` dan `scripts/render-music.mjs`
-- `src/lib/export.ts` — perekaman video dengan MediaRecorder
-- `public/contoh/` — media contoh dari Lorem Picsum (Unsplash)
+- `src/lib/fast-export.ts` — ekspor video lebih cepat dari waktu putar dengan WebCodecs
+- `src/lib/export.ts` — alur ekspor, dengan cadangan perekaman real time lewat MediaRecorder
 
 ## Catatan
 
 - Format unduhan mengikuti dukungan browser. Aplikasi mengutamakan MP4 dengan H.264 dan memakai WebM jika MP4 tidak tersedia.
-- Pembuatan video berlangsung secara real time, jadi halaman perlu tetap terbuka.
+- Browser yang mendukung WebCodecs mengekspor lebih cepat dari waktu putar. Browser lain merekam secara real time. Halaman perlu tetap terbuka selama proses.
 - Untuk menerima donasi sungguhan, ganti kotak QRIS contoh di `src/components/momenku/donation-step.tsx` dengan kode QRIS Anda.

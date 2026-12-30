@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Play, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveBlob, type ExportResult } from "@/lib/export";
-import { importFile, MAX_FILE_MB, MAX_MEDIA, SAMPLE_MEDIA, type MediaItem } from "@/lib/media";
+import { importFile, MAX_FILE_MB, MAX_MEDIA, type MediaItem } from "@/lib/media";
 import { loadMusic, type MusicChoice } from "@/lib/music";
-import { Renderer, type Project } from "@/lib/renderer";
+import { keepWarm, Renderer, type Project } from "@/lib/renderer";
 import { defaultCaptions, defaultDuration, getFormat, getStyle, type Captions, type FormatId, type StyleId } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { DonationStep } from "./donation-step";
@@ -33,13 +33,17 @@ function Building({ project, music, onDone }: { project: Project; music: MusicCh
   useEffect(() => {
     let alive = true;
     const r = new Renderer(project);
-    const minimum = new Promise((res) => setTimeout(res, 1400));
-    Promise.all([r.load((d) => alive && setDone(d)).catch(() => undefined), loadMusic(music).catch(() => null), minimum]).then(
-      () => {
-        r.dispose();
-        if (alive) doneRef.current();
-      },
+    const minimum = new Promise((res) => setTimeout(res, 600));
+    const loaded = r.load((d) => alive && setDone(d)).then(
+      () => true,
+      () => false,
     );
+    Promise.all([loaded, loadMusic(music).catch(() => null), minimum]).then(([ok]) => {
+      if (!alive) return r.dispose();
+      if (ok) keepWarm(r);
+      else r.dispose();
+      doneRef.current();
+    });
     return () => {
       alive = false;
     };
@@ -64,8 +68,8 @@ function Building({ project, music, onDone }: { project: Project; music: MusicCh
 
 export function MomenkuApp() {
   const [step, setStep] = useState<Step>("select");
-  const [library, setLibrary] = useState<MediaItem[]>(SAMPLE_MEDIA);
-  const [selected, setSelected] = useState<string[]>(SAMPLE_MEDIA.map((m) => m.id));
+  const [library, setLibrary] = useState<MediaItem[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
   const [styleId, setStyleId] = useState<StyleId>("ceria");
   const [captions, setCaptions] = useState<Captions>(() => defaultCaptions(getStyle("ceria")));
   const [captionsEdited, setCaptionsEdited] = useState(false);
@@ -84,6 +88,10 @@ export function MomenkuApp() {
     () => selected.map((id) => library.find((m) => m.id === id)).filter((m): m is MediaItem => !!m),
     [selected, library],
   );
+  useEffect(() => {
+    if (step === "style") loadMusic(music).catch(() => undefined);
+  }, [step, music]);
+
   const format = getFormat(formatId);
   const project = useMemo<Project>(
     () => ({ items, style, format, captions, duration }),
@@ -136,8 +144,7 @@ export function MomenkuApp() {
   const addFiles = async (files: File[]) => {
     if (!files.length) return;
     setImportError(null);
-    const own = library.filter((m) => !m.sample).length;
-    const room = MAX_MEDIA - own;
+    const room = MAX_MEDIA - library.length;
     const accepted = files.slice(0, Math.max(0, room));
     const problems: string[] = [];
     if (files.length > accepted.length) problems.push(`Maksimal ${MAX_MEDIA} media. Sebagian file dilewati.`);
@@ -163,12 +170,8 @@ export function MomenkuApp() {
     if (!added.length) return;
 
     const ids = added.map((m) => m.id);
-    const firstOwn = own === 0;
-    setLibrary((lib) => [...added, ...(firstOwn ? lib.filter((m) => !m.sample) : lib)]);
-    setSelected((sel) => {
-      const kept = firstOwn ? [] : sel;
-      return [...kept, ...ids].slice(0, MAX_MEDIA);
-    });
+    setLibrary((lib) => [...lib, ...added]);
+    setSelected((sel) => [...sel, ...ids].slice(0, MAX_MEDIA));
   };
 
   const toggle = (id: string) => {
@@ -291,10 +294,6 @@ export function MomenkuApp() {
               selected={selected}
               onToggle={toggle}
               onAdd={addFiles}
-              onClearSamples={() => {
-                setLibrary((lib) => lib.filter((m) => !m.sample));
-                setSelected((sel) => sel.filter((id) => !id.startsWith("s-")));
-              }}
               importing={importing}
               error={importError}
               onNext={() => {

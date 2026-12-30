@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { AlertCircle, ArrowRight, Check, ImagePlus, Loader2, Video } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { formatTime, shortName, type MediaItem } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { Actions, PrimaryButton, SecondaryButton, StepHeading } from "./ui";
@@ -13,7 +12,6 @@ export function SelectStep({
   selected,
   onToggle,
   onAdd,
-  onClearSamples,
   importing,
   error,
   onNext,
@@ -22,14 +20,12 @@ export function SelectStep({
   selected: string[];
   onToggle: (id: string) => void;
   onAdd: (files: File[]) => void;
-  onClearSamples: () => void;
   importing: number;
   error: string | null;
   onNext: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const hasSamples = library.some((m) => m.sample);
   const count = selected.length;
 
   return (
@@ -46,16 +42,9 @@ export function SelectStep({
         onAdd(Array.from(e.dataTransfer.files));
       }}
     >
-      <StepHeading title="Pilih foto dan video">Ketuk yang ingin dimasukkan.</StepHeading>
-
-      {hasSamples && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border bg-card/60 px-4 py-2.5 text-sm text-muted-foreground">
-          <span>Ini contoh media. Tambahkan foto dan video Anda sendiri.</span>
-          <Button variant="ghost" className="h-10 shrink-0 text-primary" onClick={onClearSamples}>
-            Hapus contoh
-          </Button>
-        </div>
-      )}
+      <StepHeading title="Pilih foto dan video">
+        {library.length ? "Ketuk yang ingin dimasukkan." : "Tambahkan kenangan yang ingin dijadikan video."}
+      </StepHeading>
 
       {error && (
         <Alert variant="destructive" className="mb-4 rounded-2xl p-3">

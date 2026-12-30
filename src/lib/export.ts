@@ -24,6 +24,21 @@ export function pickMimeType(withAudio = true): string | null {
   return found;
 }
 
+const hasWebCodecs = () => typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined";
+
+export function canExport(): boolean {
+  return hasWebCodecs() || pickMimeType() !== null;
+}
+
+function slugOf(project: Project): string {
+  return (
+    project.captions.start.main
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "momenku"
+  );
+}
+
 export function createAudioContext(): AudioContext {
   const Ctor =
     window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -45,7 +60,7 @@ export async function exportVideo(
   signal: AbortSignal,
 ): Promise<ExportResult> {
   const mime = pickMimeType(music.kind !== "none");
-  if (mime === null) throw new Error("unsupported");
+  if (!canExport()) throw new Error("unsupported");
   canvas.width = project.format.width;
   canvas.height = project.format.height;
   const ctx = canvas.getContext("2d")!;
@@ -58,6 +73,21 @@ export async function exportVideo(
     const [, buffer] = await Promise.all([renderer.load(), loadMusic(music)]);
     if (signal.aborted) throw new DOMException("aborted", "AbortError");
     wake = (await navigator.wakeLock?.request("screen").catch(() => null)) ?? null;
+
+    if (hasWebCodecs()) {
+      try {
+        const { fastExport } = await import("./fast-export");
+        const blob = await fastExport(project, renderer, buffer, canvas, onProgress, signal);
+        if (blob) {
+          onProgress(1);
+          return { blob, filename: `${slugOf(project)}.mp4` };
+        }
+      } catch (e) {
+        if (signal.aborted) throw e;
+        console.warn("Fast export failed, falling back to real-time recording", e);
+      }
+    }
+    if (mime === null) throw new Error("unsupported");
 
     renderer.draw(ctx, 0);
     stream = canvas.captureStream(30);
@@ -112,12 +142,7 @@ export async function exportVideo(
     const blob = new Blob(chunks, { type });
     if (!blob.size) throw new Error("empty");
     const ext = type.includes("mp4") ? "mp4" : "webm";
-    const slug =
-      project.captions.start.main
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "momenku";
-    return { blob, filename: `${slug}.${ext}` };
+    return { blob, filename: `${slugOf(project)}.${ext}` };
   } finally {
     stream?.getTracks().forEach((t) => t.stop());
     renderer.dispose();
