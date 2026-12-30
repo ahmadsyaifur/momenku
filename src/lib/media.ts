@@ -185,3 +185,8 @@ export function formatTime(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+export function shortName(name: string): string {
+  const chars = Array.from(name.trim());
+  return chars.length > 5 ? `${chars.slice(0, 5).join("")}....` : chars.join("");
+}

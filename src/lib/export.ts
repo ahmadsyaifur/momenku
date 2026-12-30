@@ -1,5 +1,5 @@
 import { loadMusic, playMusic, type MusicChoice } from "./music";
-import { Renderer, VIDEO_H, VIDEO_W, type Project } from "./renderer";
+import { Renderer, type Project } from "./renderer";
 
 const AVC = ["avc1.42E01F", "avc1.4D401F", "avc1.640028", "avc1.42E01E"];
 const WITH_AUDIO = [
@@ -46,8 +46,8 @@ export async function exportVideo(
 ): Promise<ExportResult> {
   const mime = pickMimeType(music.kind !== "none");
   if (mime === null) throw new Error("unsupported");
-  canvas.width = VIDEO_W;
-  canvas.height = VIDEO_H;
+  canvas.width = project.format.width;
+  canvas.height = project.format.height;
   const ctx = canvas.getContext("2d")!;
   const renderer = new Renderer(project);
   let wake: WakeLockSentinel | null = null;
@@ -113,7 +113,7 @@ export async function exportVideo(
     if (!blob.size) throw new Error("empty");
     const ext = type.includes("mp4") ? "mp4" : "webm";
     const slug =
-      project.title
+      project.captions.start.main
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "momenku";

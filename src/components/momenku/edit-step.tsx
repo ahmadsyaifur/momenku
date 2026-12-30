@@ -3,31 +3,29 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
-  ArrowDown,
-  ArrowUp,
   Check,
   Download,
-  ImagePlus,
   Images,
   Loader2,
   Music,
   Pause,
   Play,
   Scissors,
-  Trash2,
   Type,
   Upload,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { createAudioContext, exportVideo, pickMimeType, type ExportResult } from "@/lib/export";
-import { formatTime, type MediaItem } from "@/lib/media";
+import { formatTime } from "@/lib/media";
 import { decodeCustom, loadMusic, musicName, playMusic, TRACKS, type MusicChoice } from "@/lib/music";
 import type { Project } from "@/lib/renderer";
+import { CAPTION_PARTS, hasCaption, type CaptionPart, type Captions, type FormatId } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { CaptionPanel } from "./caption-panel";
+import { FormatPicker } from "./format-picker";
+import { OrderPanel } from "./order-panel";
 import { Player } from "./player";
 import { Actions, Panel, PrimaryButton, SecondaryButton, StepHeading } from "./ui";
 
@@ -58,7 +56,7 @@ function Option({
         <span
           className={cn(
             "grid size-6 shrink-0 place-items-center rounded-full border-2",
-            on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50",
+            on ? "accent-fill border-transparent text-primary-foreground" : "border-muted-foreground/50",
           )}
         >
           {on && <Check className="size-3.5" strokeWidth={3} />}
@@ -175,94 +173,14 @@ function MusicPanel({ value, onChange }: { value: MusicChoice; onChange: (m: Mus
   );
 }
 
-function TitlePanel({ value, onSave }: { value: string; onSave: (t: string) => void }) {
-  const [draft, setDraft] = useState(value);
-  return (
-    <form
-      className="grid gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave(draft.trim());
-      }}
-    >
-      <div className="grid gap-2">
-        <Label htmlFor="video-title">Judul video</Label>
-        <Input
-          id="video-title"
-          value={draft}
-          maxLength={48}
-          autoFocus
-          onChange={(e) => setDraft(e.target.value)}
-          className="h-14 rounded-2xl px-4 text-lg md:text-lg"
-        />
-        <p className="text-right text-xs text-muted-foreground">{draft.length}/48</p>
-      </div>
-      <PrimaryButton type="submit">Simpan judul</PrimaryButton>
-    </form>
-  );
-}
-
-function OrderPanel({
-  items,
-  onMove,
-  onRemove,
-  onAddMore,
-}: {
-  items: MediaItem[];
-  onMove: (from: number, to: number) => void;
-  onRemove: (id: string) => void;
-  onAddMore: () => void;
-}) {
-  return (
-    <div className="grid gap-4">
-      <ol className="grid gap-2">
-        {items.map((m, i) => (
-          <li key={m.id} className="flex items-center gap-2 rounded-2xl border p-2">
-            <span className="w-6 text-center text-sm font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={m.thumb} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
-            <span className="min-w-0 flex-1 truncate text-sm">{m.name}</span>
-            <Button variant="ghost" size="icon" className="size-11" disabled={i === 0} onClick={() => onMove(i, i - 1)} aria-label={`Naikkan ${m.name}`}>
-              <ArrowUp className="size-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              disabled={i === items.length - 1}
-              onClick={() => onMove(i, i + 1)}
-              aria-label={`Turunkan ${m.name}`}
-            >
-              <ArrowDown className="size-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-11 text-destructive hover:text-destructive"
-              disabled={items.length === 1}
-              onClick={() => onRemove(m.id)}
-              aria-label={`Keluarkan ${m.name}`}
-            >
-              <Trash2 className="size-5" />
-            </Button>
-          </li>
-        ))}
-      </ol>
-      <SecondaryButton className="h-12" onClick={onAddMore}>
-        <ImagePlus />
-        Tambah foto atau video
-      </SecondaryButton>
-    </div>
-  );
-}
-
 export function EditStep({
   project,
   music,
   baseDuration,
   onMusic,
   onDuration,
-  onTitle,
+  onCaptions,
+  onFormat,
   onMove,
   onRemove,
   onAddMore,
@@ -274,7 +192,8 @@ export function EditStep({
   baseDuration: number;
   onMusic: (m: MusicChoice) => void;
   onDuration: (d: number) => void;
-  onTitle: (t: string) => void;
+  onCaptions: (c: Captions) => void;
+  onFormat: (f: FormatId) => void;
   onMove: (from: number, to: number) => void;
   onRemove: (id: string) => void;
   onAddMore: () => void;
@@ -282,6 +201,8 @@ export function EditStep({
   onDonate: () => void;
 }) {
   const [panel, setPanel] = useState<PanelId>(null);
+  const [poster, setPoster] = useState<CaptionPart>("start");
+  const [part, setPart] = useState<CaptionPart>("start");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const exportCanvas = useRef<HTMLCanvasElement>(null);
@@ -330,10 +251,16 @@ export function EditStep({
     }
   };
 
+  const filled = CAPTION_PARTS.filter((p) => hasCaption(project.captions[p.id]));
+  const textHint = filled.length ? filled.map((p) => p.label).join(", ") : "Tanpa teks";
+  const { format } = project;
+  const ratio = format.width / format.height;
+  const landscape = ratio > 1;
+
   const tools = [
     { id: "music" as const, label: "Ganti musik", icon: Music, hint: musicName(music) },
     { id: "length" as const, label: "Lebih pendek", icon: Scissors, hint: formatTime(project.duration) },
-    { id: "title" as const, label: "Ganti judul", icon: Type, hint: project.title || "Tanpa judul" },
+    { id: "title" as const, label: "Atur teks", icon: Type, hint: textHint },
     { id: "order" as const, label: "Atur foto", icon: Images, hint: `${project.items.length} media` },
   ];
 
@@ -342,18 +269,26 @@ export function EditStep({
   return (
     <div className="flex flex-1 flex-col">
       <StepHeading title="Edit video Anda" />
-      <div className="flex flex-1 flex-col gap-4 md:gap-5 lg:grid lg:flex-none lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12">
+      <div
+        style={{ "--ratio": ratio } as React.CSSProperties}
+        className={cn(
+          "flex flex-1 flex-col gap-4 md:gap-5 lg:grid lg:flex-none lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12",
+          landscape ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]",
+        )}
+      >
         <Player
           project={project}
           music={music}
           paused={panel !== null || progress !== null}
-          frameClassName="max-w-[min(100%,calc(40dvh*0.8))] md:max-w-none"
-          className="mx-auto w-full md:max-w-[min(100%,calc(48dvh*0.8))] lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none"
+          poster={poster}
+          frameClassName="max-w-[min(100%,calc(40dvh*var(--ratio)))] md:max-w-[min(100%,calc(48dvh*var(--ratio)))] lg:max-w-[min(100%,calc(70dvh*var(--ratio)))]"
+          className="mx-auto w-full md:max-w-[min(100%,max(28rem,calc(48dvh*var(--ratio))))] lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none"
         />
-        <div className="flex flex-col md:mx-auto md:w-full md:max-w-[min(100%,max(24rem,calc(48dvh*0.8)))] lg:mx-0 lg:max-w-none">
+        <div className="flex flex-col md:mx-auto md:w-full md:max-w-[min(100%,max(28rem,calc(48dvh*var(--ratio))))] lg:mx-0 lg:max-w-none">
           <p className="mb-3 hidden text-sm text-muted-foreground md:block">
             Gaya <span className="font-semibold text-foreground">{project.style.name}</span>
           </p>
+          <FormatPicker value={format.id} onChange={onFormat} className="mb-4" />
           <div className="grid grid-cols-2 gap-3">
             {tools.map((t) => (
               <Button
@@ -379,7 +314,7 @@ export function EditStep({
           )}
 
         </div>
-          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-[min(100%,max(24rem,calc(48dvh*0.8)))] lg:mx-0 lg:max-w-none">
+          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-[min(100%,max(28rem,calc(48dvh*var(--ratio))))] lg:mx-0 lg:max-w-none">
             <PrimaryButton onClick={download}>
               <Download />
               Unduh video (gratis)
@@ -415,17 +350,20 @@ export function EditStep({
         </div>
       </Panel>
 
-      <Panel open={panel === "title"} onOpenChange={close} title="Ganti judul" description="Judul tampil di awal dan akhir video.">
-        <TitlePanel
-          value={project.title}
-          onSave={(t) => {
-            onTitle(t);
+      <Panel open={panel === "title"} onOpenChange={close} title="Atur teks" description="Tambahkan teks di awal, tengah, dan akhir video.">
+        <CaptionPanel
+          value={project.captions}
+          part={part}
+          onPart={setPart}
+          onSave={(c) => {
+            onCaptions(c);
+            setPoster(hasCaption(c[part]) ? part : "start");
             setPanel(null);
           }}
         />
       </Panel>
 
-      <Panel open={panel === "order"} onOpenChange={close} title="Atur foto" description="Ubah urutan atau keluarkan media dari video.">
+      <Panel open={panel === "order"} onOpenChange={close} title="Atur foto" description="Tahan dan seret media untuk mengubah urutannya.">
         <OrderPanel items={project.items} onMove={onMove} onRemove={onRemove} onAddMore={onAddMore} />
         <PrimaryButton onClick={() => setPanel(null)}>Selesai</PrimaryButton>
       </Panel>
@@ -437,7 +375,11 @@ export function EditStep({
         title="Menyiapkan video Anda"
         description="Biarkan halaman ini tetap terbuka sampai selesai."
       >
-        <canvas ref={exportCanvas} className="mx-auto aspect-[4/5] w-40 rounded-2xl bg-black ring-1 ring-border" />
+        <canvas
+          ref={exportCanvas}
+          style={{ aspectRatio: `${format.width} / ${format.height}` }}
+          className={cn("mx-auto rounded-2xl bg-black ring-1 ring-border", landscape ? "w-64" : "w-36")}
+        />
         <div className="grid gap-2">
           <Progress value={Math.round((progress ?? 0) * 100)} aria-label="Kemajuan pembuatan video" />
           <p className="text-center text-sm text-muted-foreground tabular-nums">{Math.round((progress ?? 0) * 100)}%</p>

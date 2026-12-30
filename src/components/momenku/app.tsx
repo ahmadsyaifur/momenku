@@ -7,7 +7,7 @@ import { saveBlob, type ExportResult } from "@/lib/export";
 import { importFile, MAX_FILE_MB, MAX_MEDIA, SAMPLE_MEDIA, type MediaItem } from "@/lib/media";
 import { loadMusic, type MusicChoice } from "@/lib/music";
 import { Renderer, type Project } from "@/lib/renderer";
-import { defaultDuration, getStyle, type StyleId } from "@/lib/styles";
+import { defaultCaptions, defaultDuration, getFormat, getStyle, type Captions, type FormatId, type StyleId } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { DonationStep } from "./donation-step";
 import { EditStep } from "./edit-step";
@@ -67,8 +67,9 @@ export function MomenkuApp() {
   const [library, setLibrary] = useState<MediaItem[]>(SAMPLE_MEDIA);
   const [selected, setSelected] = useState<string[]>(SAMPLE_MEDIA.map((m) => m.id));
   const [styleId, setStyleId] = useState<StyleId>("ceria");
-  const [title, setTitle] = useState(getStyle("ceria").defaultTitle);
-  const [titleEdited, setTitleEdited] = useState(false);
+  const [captions, setCaptions] = useState<Captions>(() => defaultCaptions(getStyle("ceria")));
+  const [captionsEdited, setCaptionsEdited] = useState(false);
+  const [formatId, setFormatId] = useState<FormatId>("vertical");
   const [music, setMusic] = useState<MusicChoice>({ kind: "track", id: getStyle("ceria").music });
   const [duration, setDuration] = useState(45);
   const [baseDuration, setBaseDuration] = useState(45);
@@ -83,7 +84,11 @@ export function MomenkuApp() {
     () => selected.map((id) => library.find((m) => m.id === id)).filter((m): m is MediaItem => !!m),
     [selected, library],
   );
-  const project = useMemo<Project>(() => ({ items, style, title, duration }), [items, style, title, duration]);
+  const format = getFormat(formatId);
+  const project = useMemo<Project>(
+    () => ({ items, style, format, captions, duration }),
+    [items, style, format, captions, duration],
+  );
 
   const trail = useRef<Step[]>(["select"]);
 
@@ -178,7 +183,7 @@ export function MomenkuApp() {
     const next = getStyle(id);
     setStyleId(id);
     setMusic({ kind: "track", id: next.music });
-    if (!titleEdited) setTitle(next.defaultTitle);
+    if (!captionsEdited) setCaptions(defaultCaptions(next));
   };
 
   const create = () => {
@@ -213,7 +218,7 @@ export function MomenkuApp() {
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="glass sticky top-10 flex flex-col gap-8 rounded-3xl border p-6">
           <div className="flex items-center gap-3">
-            <span className="gold-fill grid size-10 place-items-center rounded-xl text-primary-foreground">
+            <span className="accent-fill grid size-10 place-items-center rounded-xl text-primary-foreground">
               <Play className="ml-0.5 size-5 fill-current" />
             </span>
             <span className="font-heading text-2xl font-semibold">Momenku</span>
@@ -237,7 +242,7 @@ export function MomenkuApp() {
                     <span
                       className={cn(
                         "grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                        i <= index ? "bg-primary text-primary-foreground" : "border text-muted-foreground",
+                        i <= index ? "accent-fill text-primary-foreground" : "border text-muted-foreground",
                       )}
                     >
                       {i < index ? <Check className="size-4" strokeWidth={3} /> : i + 1}
@@ -300,7 +305,7 @@ export function MomenkuApp() {
               }}
             />
           )}
-          {step === "style" && <StyleStep items={items} value={styleId} onChange={chooseStyle} onCreate={create} />}
+          {step === "style" && <StyleStep items={items} value={styleId} onChange={chooseStyle} onCreate={create} format={formatId} onFormat={setFormatId} />}
           {step === "building" && <Building project={project} music={music} onDone={() => go("edit")} />}
           {step === "edit" && (
             <EditStep
@@ -309,10 +314,11 @@ export function MomenkuApp() {
               baseDuration={baseDuration}
               onMusic={setMusic}
               onDuration={setDuration}
-              onTitle={(t) => {
-                setTitle(t);
-                setTitleEdited(true);
+              onCaptions={(c) => {
+                setCaptions(c);
+                setCaptionsEdited(true);
               }}
+              onFormat={setFormatId}
               onMove={(from, to) =>
                 setSelected((sel) => {
                   const next = [...sel];

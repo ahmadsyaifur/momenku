@@ -5,7 +5,8 @@ import { Check, Play, Sparkles } from "lucide-react";
 import type { MediaItem } from "@/lib/media";
 import type { MusicChoice } from "@/lib/music";
 import type { Project } from "@/lib/renderer";
-import { STYLES, type StyleId, type VideoStyle } from "@/lib/styles";
+import { defaultCaptions, getFormat, STYLES, type FormatId, type StyleId, type VideoStyle } from "@/lib/styles";
+import { FormatPicker } from "./format-picker";
 import { cn } from "@/lib/utils";
 import { Player } from "./player";
 import { Actions, Panel, PrimaryButton, StepHeading } from "./ui";
@@ -16,13 +17,18 @@ const PREVIEW_FILTER: Record<StyleId, string> = {
   nostalgia: "sepia(0.65) saturate(1.1) contrast(0.95)",
 };
 
-function StylePreview({ style, items }: { style: VideoStyle; items: MediaItem[] }) {
+function StylePreview({ style, items, format }: { style: VideoStyle; items: MediaItem[]; format: FormatId }) {
   const preview = useMemo<Project>(() => {
     const list = items.slice(0, 3);
-    return { items: list, style, title: style.defaultTitle, duration: list.length * 4 };
-  }, [items, style]);
+    return { items: list, style, format: getFormat(format), captions: defaultCaptions(style), duration: list.length * 4 };
+  }, [items, style, format]);
   const music = useMemo<MusicChoice>(() => ({ kind: "track", id: style.music }), [style]);
-  return <Player project={preview} music={music} autoPlay className="mx-auto w-full max-w-[min(100%,calc(55dvh*0.8))]" />;
+  const f = preview.format;
+  return (
+    <div style={{ "--ratio": f.width / f.height } as React.CSSProperties}>
+      <Player project={preview} music={music} autoPlay frameClassName="max-w-[min(100%,calc(50dvh*var(--ratio)))]" />
+    </div>
+  );
 }
 
 export function StyleStep({
@@ -30,7 +36,11 @@ export function StyleStep({
   value,
   onChange,
   onCreate,
+  format,
+  onFormat,
 }: {
+  format: FormatId;
+  onFormat: (id: FormatId) => void;
   items: MediaItem[];
   value: StyleId;
   onChange: (id: StyleId) => void;
@@ -68,7 +78,7 @@ export function StyleStep({
                   setPreviewing(style);
                 }}
                 aria-label={`Putar contoh ${style.name}`}
-                className="group relative z-10 size-24 shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60 md:aspect-[3/4] md:size-auto md:w-full lg:aspect-[4/5]"
+                className="group relative z-10 size-24 shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60 md:aspect-[4/5] md:size-auto md:w-full lg:aspect-[4/3]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -88,7 +98,7 @@ export function StyleStep({
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-semibold md:text-xl">{style.name}</span>
                   {on && (
-                    <span className="gold-fill grid size-5 shrink-0 place-items-center rounded-full text-primary-foreground">
+                    <span className="accent-fill grid size-5 shrink-0 place-items-center rounded-full text-primary-foreground">
                       <Check className="size-3.5" strokeWidth={3} />
                     </span>
                   )}
@@ -99,6 +109,8 @@ export function StyleStep({
           );
         })}
       </div>
+
+      <FormatPicker value={format} onChange={onFormat} className="mt-6 md:mx-auto md:w-full md:max-w-md" />
 
       <Actions className="md:mx-auto md:w-full md:max-w-md">
         <PrimaryButton onClick={onCreate}>
@@ -115,7 +127,7 @@ export function StyleStep({
       >
         {previewing && (
           <>
-            <StylePreview style={previewing} items={items} />
+            <StylePreview style={previewing} items={items} format={format} />
             <PrimaryButton onClick={() => setPreviewing(null)}>Pakai gaya ini</PrimaryButton>
           </>
         )}

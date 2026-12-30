@@ -7,7 +7,8 @@ import { Slider } from "@/components/ui/slider";
 import { createAudioContext } from "@/lib/export";
 import { formatTime } from "@/lib/media";
 import { loadMusic, playMusic, type MusicChoice } from "@/lib/music";
-import { Renderer, VIDEO_H, VIDEO_W, type Project } from "@/lib/renderer";
+import { Renderer, type Project } from "@/lib/renderer";
+import type { CaptionPart } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export function Player({
@@ -17,6 +18,7 @@ export function Player({
   paused: forcePause = false,
   className,
   frameClassName,
+  poster = "start",
 }: {
   project: Project;
   music: MusicChoice;
@@ -24,6 +26,7 @@ export function Player({
   paused?: boolean;
   className?: string;
   frameClassName?: string;
+  poster?: CaptionPart;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -36,11 +39,11 @@ export function Player({
   const [started, setStarted] = useState(false);
   const [time, setTime] = useState(0);
 
-  const { items, style, title, duration } = project;
+  const { items, style, format, captions, duration } = project;
   const projectRef = useRef(project);
   const musicRef = useRef(music);
 
-  const paint = (t: number, poster = false) => {
+  const paint = (t: number, poster: boolean | CaptionPart = false) => {
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx && rendererRef.current) rendererRef.current.draw(ctx, t, poster);
   };
@@ -143,19 +146,19 @@ export function Player({
   useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer) return;
-    renderer.project = { items, style, title, duration };
+    renderer.project = { items, style, format, captions, duration };
     stopRef.current?.();
     stopRef.current = null;
     timeRef.current = 0;
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) renderer.draw(ctx, 0, true);
+    if (ctx) renderer.draw(ctx, 0, poster);
     const id = requestAnimationFrame(() => {
       setPlaying(false);
       setStarted(false);
       setTime(0);
     });
     return () => cancelAnimationFrame(id);
-  }, [items, style, title, duration, music]);
+  }, [items, style, format, captions, duration, music, poster]);
 
   useEffect(() => {
     if (!forcePause) return;
@@ -184,13 +187,14 @@ export function Player({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className={cn("relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-3xl bg-card ring-1 ring-border shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]", frameClassName)}>
+      <div style={{ aspectRatio: `${format.width} / ${format.height}` }}
+        className={cn("relative mx-auto w-full overflow-hidden rounded-3xl bg-card ring-1 ring-border shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]", frameClassName)}>
         <canvas
           ref={canvasRef}
-          width={VIDEO_W}
-          height={VIDEO_H}
+          width={format.width}
+          height={format.height}
           className="size-full"
-          aria-label={`Pratinjau video ${title}`}
+          aria-label={`Pratinjau video ${captions.start.main}`.trim()}
           role="img"
         />
         {!ready && !failed && (

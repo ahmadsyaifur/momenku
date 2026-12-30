@@ -87,7 +87,7 @@ export function DonationStep({
                   className={cn(
                     "h-14 rounded-2xl text-base font-semibold",
                     on
-                      ? "gold-fill border-transparent text-primary-foreground hover:text-primary-foreground dark:border-transparent dark:hover:bg-primary"
+                      ? "accent-fill border-transparent text-primary-foreground hover:text-primary-foreground dark:border-transparent dark:hover:bg-primary"
                       : "text-primary hover:text-primary dark:border-primary/35 dark:bg-primary/5 dark:hover:bg-primary/12",
                   )}
                 >

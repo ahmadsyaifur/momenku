@@ -6,7 +6,9 @@ Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk 
 
 - Pilih foto dan video dari galeri perangkat
 - Tiga gaya video: Liburan Ceria, Umrah Syahdu, dan Reuni Nostalgia
-- Pratinjau langsung, ganti musik, durasi, judul, dan urutan media
+- Dimensi video vertikal (9:16), persegi (1:1), dan lanskap (16:9)
+- Teks tiga baris di awal, tengah, dan akhir video
+- Pratinjau langsung, ganti musik dan durasi, serta urutkan media dengan seret dan lepas
 - Unduh video gratis tanpa tanda air
 - Halaman donasi dengan QRIS contoh
 

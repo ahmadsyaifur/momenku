@@ -9,7 +9,7 @@ export function PrimaryButton({ className, ...props }: ComponentProps<typeof But
   return (
     <Button
       className={cn(
-        "gold-fill h-14 w-full rounded-2xl text-base font-semibold hover:brightness-105 [&_svg:not([class*='size-'])]:size-5",
+        "accent-fill h-14 w-full rounded-2xl text-base font-semibold hover:brightness-105 [&_svg:not([class*='size-'])]:size-5",
         className,
       )}
       {...props}

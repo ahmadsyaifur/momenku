@@ -56,3 +56,46 @@ export function defaultDuration(count: number, style: VideoStyle): number {
   const raw = Math.round((count * style.secondsPerItem) / 5) * 5;
   return Math.min(60, Math.max(15, raw));
 }
+
+export type FormatId = "vertical" | "square" | "landscape";
+
+export type VideoFormat = {
+  id: FormatId;
+  name: string;
+  ratio: string;
+  hint: string;
+  width: number;
+  height: number;
+};
+
+export const FORMATS: VideoFormat[] = [
+  { id: "vertical", name: "Vertikal", ratio: "9:16", hint: "Story, Reels, TikTok", width: 720, height: 1280 },
+  { id: "square", name: "Persegi", ratio: "1:1", hint: "Feed dan WhatsApp", width: 960, height: 960 },
+  { id: "landscape", name: "Lanskap", ratio: "16:9", hint: "Layar lebar, YouTube", width: 1280, height: 720 },
+];
+
+export function getFormat(id: FormatId): VideoFormat {
+  return FORMATS.find((f) => f.id === id) ?? FORMATS[0];
+}
+
+export type CaptionPart = "start" | "middle" | "end";
+export type Caption = { top: string; main: string; bottom: string };
+export type Captions = Record<CaptionPart, Caption>;
+
+export const CAPTION_PARTS: { id: CaptionPart; label: string }[] = [
+  { id: "start", label: "Awal" },
+  { id: "middle", label: "Tengah" },
+  { id: "end", label: "Akhir" },
+];
+
+export const emptyCaption = (): Caption => ({ top: "", main: "", bottom: "" });
+
+export function defaultCaptions(style: VideoStyle): Captions {
+  return {
+    start: { top: "", main: style.defaultTitle, bottom: "" },
+    middle: emptyCaption(),
+    end: { top: "", main: style.defaultTitle, bottom: "" },
+  };
+}
+
+export const hasCaption = (c: Caption) => Boolean(c.top.trim() || c.main.trim() || c.bottom.trim());

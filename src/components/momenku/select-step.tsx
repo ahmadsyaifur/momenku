@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { AlertCircle, ArrowRight, Check, ImagePlus, Loader2, Video } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { formatTime, type MediaItem } from "@/lib/media";
+import { formatTime, shortName, type MediaItem } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { Actions, PrimaryButton, SecondaryButton, StepHeading } from "./ui";
 
@@ -96,7 +96,7 @@ export function SelectStep({
                 <button
                   type="button"
                   aria-pressed={on}
-                  aria-label={`${m.kind === "video" ? "Video" : "Foto"} ${m.name}`}
+                  aria-label={`${m.kind === "video" ? "Video" : "Foto"} ${shortName(m.name)}`}
                   onClick={() => onToggle(m.id)}
                   className={cn(
                     "relative block aspect-square w-full overflow-hidden rounded-2xl bg-card outline-none transition focus-visible:ring-4 focus-visible:ring-primary/60 active:scale-[0.97]",
@@ -120,7 +120,7 @@ export function SelectStep({
                   <span
                     className={cn(
                       "absolute right-2 bottom-2 grid size-7 place-items-center rounded-full text-xs font-bold transition",
-                      on ? "gold-fill text-primary-foreground" : "border-2 border-white/80 bg-black/25",
+                      on ? "accent-fill text-primary-foreground" : "border-2 border-white/80 bg-black/25",
                     )}
                   >
                     {on && <Check className="size-4" strokeWidth={3} />}

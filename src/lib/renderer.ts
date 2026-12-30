@@ -1,13 +1,11 @@
 import { createVideo, loadImage, seekVideo, waitForVideo, type MediaItem } from "./media";
-import type { VideoStyle } from "./styles";
-
-export const VIDEO_W = 720;
-export const VIDEO_H = 900;
+import { hasCaption, type Caption, type CaptionPart, type Captions, type VideoFormat, type VideoStyle } from "./styles";
 
 export type Project = {
   items: MediaItem[];
   style: VideoStyle;
-  title: string;
+  format: VideoFormat;
+  captions: Captions;
   duration: number;
 };
 
@@ -78,15 +76,15 @@ export class Renderer {
   private layer: HTMLCanvasElement;
   private layerCtx: CanvasRenderingContext2D;
   private fontFamily: string;
+  private bodyFamily: string;
   project: Project;
 
   constructor(project: Project) {
     this.project = project;
     this.layer = document.createElement("canvas");
-    this.layer.width = VIDEO_W;
-    this.layer.height = VIDEO_H;
     this.layerCtx = this.layer.getContext("2d")!;
     this.fontFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "serif";
+    this.bodyFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-sans").trim() || "sans-serif";
   }
 
   async load(onProgress?: (done: number, total: number) => void) {
@@ -170,13 +168,13 @@ export class Renderer {
     ctx.save();
     if (style.id === "nostalgia") {
       ctx.fillStyle = "#2a1d12";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
-      const m = 54;
-      ctx.translate(VIDEO_W / 2, VIDEO_H / 2);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
+      const m = Math.round(Math.min(this.project.format.width, this.project.format.height) * 0.075);
+      ctx.translate(this.project.format.width / 2, this.project.format.height / 2);
       ctx.rotate(dir * 0.018);
       ctx.scale(1 + motion * 0.4 * p, 1 + motion * 0.4 * p);
-      const fw = VIDEO_W - m * 2;
-      const fh = VIDEO_H - m * 2;
+      const fw = this.project.format.width - m * 2;
+      const fh = this.project.format.height - m * 2;
       ctx.shadowColor = "rgba(0,0,0,0.5)";
       ctx.shadowBlur = 30;
       ctx.fillStyle = "#f1e4c8";
@@ -204,84 +202,127 @@ export class Renderer {
       return;
     }
 
-    const ratio = sw / sh / (VIDEO_W / VIDEO_H);
+    const ratio = sw / sh / (this.project.format.width / this.project.format.height);
     if (ratio > 1.6 || ratio < 0.62) {
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(s.backdrop, -20, -20, VIDEO_W + 40, VIDEO_H + 40);
-      const fit = Math.min(VIDEO_W / sw, VIDEO_H / sh) * zoom;
+      ctx.drawImage(s.backdrop, -20, -20, this.project.format.width + 40, this.project.format.height + 40);
+      const fit = Math.min(this.project.format.width / sw, this.project.format.height / sh) * zoom;
       const dw = sw * fit;
       const dh = sh * fit;
-      ctx.drawImage(el, (VIDEO_W - dw) / 2, (VIDEO_H - dh) / 2, dw, dh);
+      ctx.drawImage(el, (this.project.format.width - dw) / 2, (this.project.format.height - dh) / 2, dw, dh);
     } else {
-      drawCover(ctx, el, sw, sh, 0, 0, VIDEO_W, VIDEO_H, zoom, pan, -pan * 0.4);
+      drawCover(ctx, el, sw, sh, 0, 0, this.project.format.width, this.project.format.height, zoom, pan, -pan * 0.4);
     }
 
     if (style.id === "ceria") {
       ctx.globalCompositeOperation = "saturation";
       ctx.fillStyle = "rgba(255,120,0,0.16)";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
       ctx.globalCompositeOperation = "soft-light";
       ctx.fillStyle = "rgba(255,214,150,0.35)";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = "rgba(255,240,220,0.06)";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
     } else {
       ctx.globalCompositeOperation = "saturation";
       ctx.fillStyle = "rgba(128,128,128,0.25)";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
       ctx.globalCompositeOperation = "soft-light";
       ctx.fillStyle = "rgba(150,200,180,0.35)";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = "rgba(230,245,238,0.1)";
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
     }
     ctx.restore();
   }
 
-  private drawTitle(ctx: CanvasRenderingContext2D, alpha: number, lift = 0) {
-    const title = this.project.title.trim();
-    if (!title || alpha <= 0) return;
-    const { style } = this.project;
+  private drawCaption(ctx: CanvasRenderingContext2D, caption: Caption, alpha: number, lift = 0) {
+    if (!hasCaption(caption) || alpha <= 0) return;
+    const { style, format } = this.project;
+    const W = format.width;
+    const H = format.height;
+    const unit = Math.min(W, H) / 720;
+    const maxW = W * (W > H ? 0.72 : 0.84);
+    const top = caption.top.trim();
+    const main = caption.main.trim();
+    const bottom = caption.bottom.trim();
+
     ctx.save();
     ctx.globalAlpha = alpha;
-    const grad = ctx.createLinearGradient(0, VIDEO_H * 0.45, 0, VIDEO_H);
+    const grad = ctx.createLinearGradient(0, H * 0.35, 0, H);
     grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(1, "rgba(0,0,0,0.72)");
+    grad.addColorStop(0.45, "rgba(0,0,0,0.35)");
+    grad.addColorStop(1, "rgba(0,0,0,0.78)");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+    ctx.fillRect(0, 0, W, H);
 
-    let size = 72;
     const weight = style.id === "ceria" ? 700 : 500;
     const italic = style.id === "ceria" ? "" : "italic ";
-    const setFont = () => (ctx.font = `${italic}${weight} ${size}px ${this.fontFamily}`);
-    setFont();
-    let lines = wrap(ctx, title, VIDEO_W - 120);
-    while (lines.length > 2 && size > 40) {
-      size -= 4;
-      setFont();
-      lines = wrap(ctx, title, VIDEO_W - 120);
+    let size = 76 * unit;
+    const mainFont = () => (ctx.font = `${italic}${weight} ${size}px ${this.fontFamily}`);
+    mainFont();
+    let lines = main ? wrap(ctx, main, maxW) : [];
+    while (lines.length > 2 && size > 44 * unit) {
+      size -= 4 * unit;
+      mainFont();
+      lines = wrap(ctx, main, maxW);
     }
     lines = lines.slice(0, 3);
-    const lh = size * 1.15;
-    const base = VIDEO_H - 120 - (lines.length - 1) * lh + lift;
+
+    const small = 30 * unit;
+    const smallFont = `500 ${small}px ${this.bodyFamily}`;
+    ctx.font = smallFont;
+    const topLines = top ? wrap(ctx, top, maxW).slice(0, 2) : [];
+    const bottomLines = bottom ? wrap(ctx, bottom, maxW).slice(0, 2) : [];
+
+    const lh = size * 1.12;
+    const slh = small * 1.35;
+    const gap = 18 * unit;
+    const total =
+      topLines.length * slh + (topLines.length && lines.length ? gap : 0) +
+      lines.length * lh + (bottomLines.length && (lines.length || topLines.length) ? gap : 0) +
+      bottomLines.length * slh;
+    let y = H - H * 0.1 - total + lift * unit;
+
     ctx.textAlign = "center";
+    ctx.textBaseline = "top";
     ctx.fillStyle = style.accent;
-    ctx.fillRect(VIDEO_W / 2 - 36, base - size - 18, 72, 5);
-    ctx.shadowColor = "rgba(0,0,0,0.5)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = style.id === "nostalgia" ? "#fbeccd" : "#ffffff";
-    lines.forEach((line, i) => ctx.fillText(line, VIDEO_W / 2, base + i * lh, VIDEO_W - 100));
+    ctx.fillRect(W / 2 - 36 * unit, y - 28 * unit, 72 * unit, 5 * unit);
+    ctx.shadowColor = "rgba(0,0,0,0.55)";
+    ctx.shadowBlur = 18 * unit;
+    const ink = style.id === "nostalgia" ? "#fbeccd" : "#ffffff";
+
+    const drawSmall = (rows: string[]) => {
+      ctx.font = smallFont;
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = alpha * 0.9;
+      for (const row of rows) {
+        ctx.fillText(row, W / 2, y, maxW);
+        y += slh;
+      }
+      ctx.globalAlpha = alpha;
+    };
+    drawSmall(topLines);
+    if (topLines.length && lines.length) y += gap;
+    mainFont();
+    ctx.fillStyle = ink;
+    for (const row of lines) {
+      ctx.fillText(row, W / 2, y, maxW);
+      y += lh;
+    }
+    if (bottomLines.length && (lines.length || topLines.length)) y += gap;
+    drawSmall(bottomLines);
     ctx.restore();
   }
 
-  draw(ctx: CanvasRenderingContext2D, at: number, poster = false) {
+  draw(ctx: CanvasRenderingContext2D, at: number, poster: boolean | CaptionPart = false) {
     const time = Math.min(this.project.duration, Math.max(0, at));
     const n = this.sources.length;
     ctx.save();
     ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+    ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
     if (!n) {
       ctx.restore();
       return;
@@ -294,10 +335,15 @@ export class Renderer {
     const next = (i + 1) * slot;
     if (i < n - 1 && time > next - this.fade) {
       const t = ease(clamp01((time - (next - this.fade)) / this.fade));
-      this.layerCtx.clearRect(0, 0, VIDEO_W, VIDEO_H);
+      const { width, height } = this.project.format;
+      if (this.layer.width !== width || this.layer.height !== height) {
+        this.layer.width = width;
+        this.layer.height = height;
+      }
+      this.layerCtx.clearRect(0, 0, width, height);
       this.drawSource(this.layerCtx, i + 1, time);
       if (style.id === "ceria") {
-        ctx.drawImage(this.layer, VIDEO_W * (1 - t), 0);
+        ctx.drawImage(this.layer, this.project.format.width * (1 - t), 0);
       } else {
         ctx.globalAlpha = t;
         ctx.drawImage(this.layer, 0, 0);
@@ -309,37 +355,43 @@ export class Renderer {
       ctx.globalAlpha = 0.07;
       ctx.globalCompositeOperation = "overlay";
       const ox = (Math.floor(time * 12) * 37) % 40;
-      ctx.drawImage(this.grain, -ox, -ox, VIDEO_W + 40, VIDEO_H + 40);
+      ctx.drawImage(this.grain, -ox, -ox, this.project.format.width + 40, this.project.format.height + 40);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     }
     if (style.id !== "ceria") {
-      const v = ctx.createRadialGradient(VIDEO_W / 2, VIDEO_H / 2, VIDEO_H * 0.3, VIDEO_W / 2, VIDEO_H / 2, VIDEO_H * 0.75);
+      const v = ctx.createRadialGradient(this.project.format.width / 2, this.project.format.height / 2, this.project.format.height * 0.3, this.project.format.width / 2, this.project.format.height / 2, this.project.format.height * 0.75);
       v.addColorStop(0, "rgba(0,0,0,0)");
       v.addColorStop(1, "rgba(0,0,0,0.45)");
       ctx.fillStyle = v;
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
     }
 
+    const { captions } = this.project;
     if (poster) {
-      this.drawTitle(ctx, 1);
+      this.drawCaption(ctx, captions[poster === true ? "start" : poster], 1);
       ctx.restore();
       return;
     }
 
-    const intro = Math.min(3.5, duration / 3);
-    const outro = Math.min(3, duration / 4);
-    if (time < intro) {
-      const a = clamp01(time / 0.6) * clamp01((intro - time) / 0.7);
-      this.drawTitle(ctx, a, (1 - ease(clamp01(time / 0.8))) * 30);
-    } else if (time > duration - outro) {
-      this.drawTitle(ctx, clamp01((time - (duration - outro)) / 0.8));
+    const span = Math.min(3.5, duration / 4);
+    const windows: [CaptionPart, number][] = [
+      ["start", 0],
+      ["middle", (duration - span) / 2],
+      ["end", duration - span],
+    ];
+    for (const [part, from] of windows) {
+      const local = time - from;
+      if (local < 0 || local > span) continue;
+      const fadeIn = clamp01(local / 0.6);
+      const fadeOut = part === "end" ? 1 : clamp01((span - local) / 0.7);
+      this.drawCaption(ctx, captions[part], fadeIn * fadeOut, (1 - ease(clamp01(local / 0.8))) * 30);
     }
 
     const edge = Math.max(1 - clamp01(time / 0.5), 1 - clamp01((duration - time) / 0.8));
     if (edge > 0) {
       ctx.fillStyle = `rgba(0,0,0,${edge})`;
-      ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
+      ctx.fillRect(0, 0, this.project.format.width, this.project.format.height);
     }
     ctx.restore();
   }
