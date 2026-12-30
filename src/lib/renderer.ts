@@ -721,6 +721,43 @@ export class Renderer {
   }
 
 
+  /** Small Momenku mark, kept in the top-left so it stays clear of captions. */
+  private drawWatermark(ctx: CanvasRenderingContext2D) {
+    const { unit } = this;
+    const r = 15 * unit;
+    const x = 26 * unit + r;
+    const y = this.trailer ? Math.max(r + 10 * unit, this.letterbox() * 0.5) : 26 * unit + r;
+    ctx.save();
+    ctx.font = `600 ${22 * unit}px ${this.bodyFamily}`;
+    const word = ctx.measureText("Momenku").width;
+    const left = x - r - 8 * unit;
+    const top = y - r - 7 * unit;
+    const width = r * 2 + 18 * unit + word + 8 * unit;
+    const height = r * 2 + 14 * unit;
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = "#05070c";
+    ctx.beginPath();
+    ctx.roundRect(left, top, width, height, height / 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.92;
+    ctx.strokeStyle = "#f4f7ff";
+    ctx.fillStyle = "#f4f7ff";
+    ctx.lineWidth = Math.max(1.5, 2.2 * unit);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 3.5 * unit, y - 6.5 * unit);
+    ctx.lineTo(x + 7.5 * unit, y);
+    ctx.lineTo(x - 3.5 * unit, y + 6.5 * unit);
+    ctx.closePath();
+    ctx.fill();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Momenku", x + r + 10 * unit, y + 0.5 * unit);
+    ctx.restore();
+  }
+
   private drawDust(ctx: CanvasRenderingContext2D, time: number, alpha: number) {
     if (alpha <= 0) return;
     const { W, H, unit } = this;
@@ -820,6 +857,7 @@ export class Renderer {
 
     if (part === "end" && trailer) {
       this.drawEndCard(ctx, this.outro, true);
+      this.drawWatermark(ctx);
       ctx.restore();
       return;
     }
@@ -849,6 +887,7 @@ export class Renderer {
 
     if (part) {
       this.drawCaption(ctx, captions[part], 1);
+      this.drawWatermark(ctx);
       ctx.restore();
       return;
     }
@@ -878,6 +917,7 @@ export class Renderer {
       ctx.fillStyle = `rgba(0,0,0,${edge})`;
       ctx.fillRect(0, 0, W, H);
     }
+    this.drawWatermark(ctx);
     ctx.restore();
   }
 

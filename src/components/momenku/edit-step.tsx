@@ -328,7 +328,7 @@ export function EditStep({
               Unduh video (gratis)
             </PrimaryButton>
             <p className="text-center text-sm text-muted-foreground">
-              Gratis, tanpa tanda air. Suka hasilnya?{" "}
+              Gratis, dengan logo Momenku di pojok. Suka hasilnya?{" "}
               <button type="button" onClick={onDonate} className="font-semibold text-primary underline underline-offset-4">
                 Anda boleh berdonasi.
               </button>

@@ -21,7 +21,7 @@ const script = Great_Vibes({
 export const metadata: Metadata = {
   title: "Momenku — Ubah foto dan video jadi kenangan",
   description:
-    "Pilih foto dan video, tentukan gaya, lalu unduh video rekap Anda. Gratis dan tanpa tanda air.",
+    "Pilih foto dan video, tentukan gaya, lalu unduh video rekap Anda. Gratis, dengan logo Momenku kecil di pojok.",
   applicationName: "Momenku",
   appleWebApp: { capable: true, title: "Momenku", statusBarStyle: "black-translucent" },
 };

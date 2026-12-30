@@ -10,7 +10,7 @@ Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk 
 - Dimensi video vertikal (9:16), persegi (1:1), dan lanskap (16:9)
 - Teks tiga baris di awal, tengah, dan akhir video
 - Pratinjau langsung, ganti musik dan durasi, serta urutkan media dengan seret dan lepas
-- Unduh video gratis tanpa tanda air
+- Unduh video gratis, dengan logo Momenku kecil di pojok kiri atas sepanjang video
 - Halaman donasi dengan QRIS contoh
 
 Semua pemrosesan terjadi di browser. Foto dan video pengguna tidak diunggah ke server.
