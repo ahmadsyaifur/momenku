@@ -271,7 +271,7 @@ export class Renderer {
     }
     lines = lines.slice(0, 3);
 
-    const small = 30 * unit;
+    const small = 34 * unit;
     const smallFont = `500 ${small}px ${this.bodyFamily}`;
     ctx.font = smallFont;
     const topLines = top ? wrap(ctx, top, maxW).slice(0, 2) : [];
