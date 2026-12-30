@@ -7,6 +7,7 @@ Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk 
 - Pilih foto dan video dari galeri perangkat
 - Tujuh gaya video: Liburan Ceria, Umrah Syahdu, Reuni Nostalgia, Nonton Konser, Ulang Tahun, Pernikahan, dan Sinematik
 - Gaya Pernikahan dan Sinematik dibuka dengan tirai yang terbuka, lalu ditutup dengan kartu judul di latar hitam
+- Setiap video ditutup dengan animasi “Edited with Momenku”
 - Dimensi video vertikal (9:16), persegi (1:1), dan lanskap (16:9)
 - Teks tiga baris di awal, tengah, dan akhir video
 - Pratinjau langsung, ganti musik dan durasi, serta urutkan media dengan seret dan lepas

@@ -24,7 +24,7 @@ const PREVIEW_FILTER: Record<StyleId, string> = {
 function StylePreview({ style, items, format }: { style: VideoStyle; items: MediaItem[]; format: FormatId }) {
   const preview = useMemo<Project>(() => {
     const list = items.slice(0, 4);
-    return { items: list, style, format: getFormat(format), captions: defaultCaptions(style), duration: list.length * 4 + (style.id === "ceria" ? 3 : style.id === "sinema" || style.id === "nikah" ? 6 : 0) };
+    return { items: list, style, format: getFormat(format), captions: defaultCaptions(style), duration: list.length * 4 + 3 + (style.id === "sinema" || style.id === "nikah" ? 6 : 0) };
   }, [items, style, format]);
   const music = useMemo<MusicChoice>(() => ({ kind: "track", id: style.music }), [style]);
   const f = preview.format;

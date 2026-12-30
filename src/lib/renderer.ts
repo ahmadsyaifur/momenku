@@ -211,9 +211,15 @@ export class Renderer {
     return this.trailer ? Math.min(2.4, this.project.duration * 0.12) : 0;
   }
 
+  /** Final brand sting, after the last shot or the title card. */
+  get credit() {
+    return Math.min(2.4, Math.max(1.8, this.project.duration * 0.12));
+  }
+
   /** Length of the closing scene after the last shot. */
   get outro() {
-    return this.trailer ? Math.min(6, this.project.duration * 0.2) : 0;
+    const title = this.trailer ? Math.min(6, this.project.duration * 0.2) : 0;
+    return title + this.credit;
   }
 
   private get collapse() {
@@ -774,11 +780,67 @@ export class Renderer {
     ctx.restore();
   }
 
+  private drawCredit(ctx: CanvasRenderingContext2D, local: number) {
+    const { W, H, unit } = this;
+    const span = this.credit;
+    const fade = 1 - clamp01((local - (span - 0.35)) / 0.35);
+    const ring = ease(clamp01(local / 0.7));
+    const words = clamp01((local - 0.4) / 0.45);
+    const name = clamp01((local - 0.7) / 0.45);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W / 2, H * 0.46, 10 * unit, W / 2, H * 0.46, 220 * unit);
+    glow.addColorStop(0, `rgba(91,155,255,${0.22 * ring * fade})`);
+    glow.addColorStop(1, "rgba(91,155,255,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const cy = H * 0.42;
+    const r = 34 * unit * (0.82 + 0.18 * ring);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = "#5b9bff";
+    ctx.fillStyle = "#5b9bff";
+    ctx.lineWidth = Math.max(2, 3 * unit);
+    ctx.lineCap = "round";
+    const circ = Math.PI * 2 * r;
+    ctx.setLineDash([circ, circ]);
+    ctx.lineDashOffset = circ * (1 - ring);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI * 1.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = fade * clamp01((ring - 0.55) / 0.45);
+    ctx.beginPath();
+    ctx.moveTo(cx - 8 * unit, cy - 14 * unit);
+    ctx.lineTo(cx + 16 * unit, cy);
+    ctx.lineTo(cx - 8 * unit, cy + 14 * unit);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#d6e2f5";
+    ctx.font = `600 ${22 * unit}px ${this.bodyFamily}`;
+    ctx.letterSpacing = `${3.5 * unit}px`;
+    ctx.globalAlpha = fade * words;
+    ctx.fillText("Edited with", cx, cy + r + 42 * unit + (1 - words) * 12 * unit);
+    ctx.letterSpacing = "0px";
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `600 ${54 * unit}px ${this.fontFamily}`;
+    ctx.globalAlpha = fade * name;
+    ctx.fillText("Momenku", cx, cy + r + 92 * unit + (1 - name) * 16 * unit);
+    ctx.restore();
+  }
+
   private drawEndCard(ctx: CanvasRenderingContext2D, local: number, still: boolean) {
     const { W, H, unit } = this;
     const caption = this.project.captions.end;
     const wedding = this.project.style.id === "nikah";
-    const card = Math.max(1.2, this.outro - this.collapse);
+    const card = Math.max(1.2, this.outro - this.collapse - this.credit);
     const fadeAt = Math.max(0.7, card - 0.7);
     const fade = still ? 1 : 1 - clamp01((local - fadeAt) / 0.55);
     const dustIn = clamp01(local / Math.min(0.45, card * 0.2));
@@ -862,8 +924,12 @@ export class Renderer {
       return;
     }
 
-    const closing = trailer && !part && time >= this.contentEnd + this.collapse;
-    if (closing) {
+    const creditAt = duration - this.credit;
+    const inCredit = !part && time >= creditAt;
+    const closing = trailer && !part && !inCredit && time >= this.contentEnd + this.collapse;
+    if (inCredit) {
+      this.drawCredit(ctx, time - creditAt);
+    } else if (closing) {
       this.drawEndCard(ctx, time - this.contentEnd - this.collapse, false);
     } else if (intro > 0 && this.project.style.id === "ceria" && (poster ? part === "start" : time < intro)) {
       this.drawStack(ctx, poster ? intro - 0.65 : time);
@@ -911,13 +977,13 @@ export class Renderer {
     }
 
     const startFade = trailer ? 0 : 1 - clamp01(time / 0.5);
-    const endFade = closing ? 0 : 1 - clamp01((duration - time) / 0.8);
+    const endFade = closing || inCredit ? 0 : 1 - clamp01((creditAt - time) / 0.55);
     const edge = Math.max(startFade, endFade);
     if (edge > 0) {
       ctx.fillStyle = `rgba(0,0,0,${edge})`;
       ctx.fillRect(0, 0, W, H);
     }
-    this.drawWatermark(ctx);
+    if (!inCredit) this.drawWatermark(ctx);
     ctx.restore();
   }
 
