@@ -101,8 +101,8 @@ const GRADES: Record<Exclude<StyleId, "nostalgia">, Grade> = {
   ],
   nikah: [
     ["saturation", "rgba(128,128,128,0.2)"],
-    ["soft-light", "rgba(255,205,180,0.45)"],
-    ["screen", "rgba(255,236,224,0.14)"],
+    ["soft-light", "rgba(255,190,165,0.6)"],
+    ["screen", "rgba(255,236,224,0.18)"],
   ],
 };
 
@@ -307,11 +307,11 @@ export class Renderer {
 
     if (style.id === "nikah") {
       const inset = 28 * unit;
-      ctx.strokeStyle = "rgba(255,244,232,0.75)";
-      ctx.lineWidth = 2 * unit;
+      ctx.strokeStyle = "rgba(255,244,232,0.95)";
+      ctx.lineWidth = 4 * unit;
       ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
-      ctx.strokeStyle = "rgba(255,244,232,0.35)";
-      ctx.lineWidth = 1 * unit;
+      ctx.strokeStyle = "rgba(255,244,232,0.6)";
+      ctx.lineWidth = 2 * unit;
       ctx.strokeRect(inset + 10 * unit, inset + 10 * unit, W - (inset + 10 * unit) * 2, H - (inset + 10 * unit) * 2);
     }
     ctx.restore();
@@ -499,28 +499,43 @@ export class Renderer {
       }
     }
     if (id === "ultah") {
-      for (let k = 0; k < 46; k++) {
+      // Party bunting along the top edge.
+      const flags = Math.round(W / (70 * unit));
+      const fw = W / flags;
+      for (let k = 0; k < flags; k++) {
+        const x = k * fw;
+        const y0 = Math.sin((k / flags) * Math.PI) * 30 * unit;
+        const y1 = Math.sin(((k + 1) / flags) * Math.PI) * 30 * unit;
+        ctx.fillStyle = CONFETTI[k % CONFETTI.length];
+        ctx.beginPath();
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x + fw, y1);
+        ctx.lineTo(x + fw / 2, (y0 + y1) / 2 + 60 * unit);
+        ctx.closePath();
+        ctx.fill();
+      }
+      for (let k = 0; k < 90; k++) {
         const speed = 0.08 + rand(k) * 0.1;
         const y = (((rand(k + 100) + time * speed) % 1) * 1.1 - 0.05) * H;
         const x = rand(k + 200) * W + Math.sin(time * 2 + k) * 18 * unit;
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(time * (2 + rand(k + 300) * 4) + k);
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = 0.95;
         ctx.fillStyle = CONFETTI[k % CONFETTI.length];
-        const sz = (7 + rand(k + 400) * 7) * unit;
+        const sz = (14 + rand(k + 400) * 12) * unit;
         ctx.fillRect(-sz / 2, -sz / 4, sz, sz / 2);
         ctx.restore();
       }
     }
     if (id === "nikah") {
       ctx.globalCompositeOperation = "screen";
-      for (let k = 0; k < 18; k++) {
+      for (let k = 0; k < 28; k++) {
         const x = ((rand(k + 20) + time * 0.01 * (rand(k) - 0.3)) % 1 + 1) % 1;
         const y = (((rand(k + 40) - time * 0.02) % 1) + 1) % 1;
         const r = (12 + rand(k + 60) * 40) * unit;
         const g = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, r);
-        g.addColorStop(0, "rgba(255,230,205,0.28)");
+        g.addColorStop(0, "rgba(255,230,205,0.5)");
         g.addColorStop(1, "rgba(255,230,205,0)");
         ctx.fillStyle = g;
         ctx.fillRect(x * W - r, y * H - r, r * 2, r * 2);

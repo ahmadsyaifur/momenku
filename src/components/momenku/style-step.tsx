@@ -62,7 +62,7 @@ export function StyleStep({
             <div
               key={style.id}
               className={cn(
-                "glass relative flex flex-col gap-3 rounded-3xl border p-2.5 transition md:gap-4 md:p-4",
+                "glass relative flex flex-col gap-2 rounded-3xl border p-2 transition md:gap-3 md:p-3",
                 on ? "border-primary bg-primary/8 shadow-[0_0_0_1px_var(--primary),0_20px_50px_-25px_var(--primary)]" : "hover:border-primary/30",
               )}
             >
@@ -81,7 +81,7 @@ export function StyleStep({
                   setPreviewing(style);
                 }}
                 aria-label={`Putar contoh ${style.name}`}
-                className="group relative z-10 aspect-[4/3] w-full shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
+                className="group relative z-10 aspect-[16/10] w-full shrink-0 lg:aspect-[16/9] overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -113,9 +113,9 @@ export function StyleStep({
         })}
       </div>
 
-      <FormatPicker value={format} onChange={onFormat} className="mt-6 md:mx-auto md:w-full md:max-w-md" />
+      <FormatPicker value={format} onChange={onFormat} compact className="mt-5 md:mx-auto md:w-full md:max-w-md" />
 
-      <Actions className="md:mx-auto md:w-full md:max-w-md">
+      <Actions className="md:mx-auto md:mt-6 md:w-full md:max-w-md">
         <PrimaryButton onClick={onCreate}>
           <Sparkles />
           Buat video saya
