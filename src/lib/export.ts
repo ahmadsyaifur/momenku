@@ -1,0 +1,128 @@
+import { loadMusic, playMusic, type MusicChoice } from "./music";
+import { Renderer, VIDEO_H, VIDEO_W, type Project } from "./renderer";
+
+const TYPES = [
+  "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+  "video/mp4;codecs=avc1,mp4a",
+  "video/mp4",
+  "video/webm;codecs=vp9,opus",
+  "video/webm;codecs=vp8,opus",
+  "video/webm",
+];
+
+export function pickMimeType(): string | null {
+  if (typeof MediaRecorder === "undefined") return null;
+  if (typeof HTMLCanvasElement.prototype.captureStream !== "function") return null;
+  return TYPES.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+}
+
+export function createAudioContext(): AudioContext {
+  const Ctor =
+    window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  return new Ctor();
+}
+
+export type ExportResult = { blob: Blob; filename: string };
+
+/**
+ * Records the project in real time. The audio context must be created inside
+ * the click handler so mobile browsers allow it to run.
+ */
+export async function exportVideo(
+  project: Project,
+  music: MusicChoice,
+  audio: AudioContext,
+  canvas: HTMLCanvasElement,
+  onProgress: (fraction: number) => void,
+  signal: AbortSignal,
+): Promise<ExportResult> {
+  const mime = pickMimeType();
+  if (mime === null) throw new Error("unsupported");
+  canvas.width = VIDEO_W;
+  canvas.height = VIDEO_H;
+  const ctx = canvas.getContext("2d")!;
+  const renderer = new Renderer(project);
+  let wake: WakeLockSentinel | null = null;
+  let stream: MediaStream | null = null;
+
+  try {
+    await audio.resume().catch(() => undefined);
+    const [, buffer] = await Promise.all([renderer.load(), loadMusic(music)]);
+    if (signal.aborted) throw new DOMException("aborted", "AbortError");
+    wake = (await navigator.wakeLock?.request("screen").catch(() => null)) ?? null;
+
+    renderer.draw(ctx, 0);
+    stream = canvas.captureStream(30);
+    let stopMusic: (() => void) | null = null;
+    const dest = audio.createMediaStreamDestination();
+    if (buffer) dest.stream.getAudioTracks().forEach((t) => stream!.addTrack(t));
+
+    const options = { videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 128_000 };
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream, { ...options, ...(mime ? { mimeType: mime } : {}) });
+    } catch {
+      recorder = new MediaRecorder(stream, options);
+    }
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
+    const stopped = new Promise<void>((resolve, reject) => {
+      recorder.onstop = () => resolve();
+      recorder.onerror = () => reject(new Error("recorder"));
+    });
+
+    recorder.start(500);
+    if (buffer) stopMusic = playMusic(audio, buffer, dest, 0, project.duration);
+    const t0 = performance.now();
+
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const t = (performance.now() - t0) / 1000;
+        if (signal.aborted || t >= project.duration) {
+          resolve();
+          return;
+        }
+        renderer.sync(t, true);
+        renderer.draw(ctx, t);
+        onProgress(t / project.duration);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      signal.addEventListener("abort", () => resolve(), { once: true });
+    });
+
+    renderer.draw(ctx, project.duration);
+    stopMusic?.();
+    if (recorder.state !== "inactive") recorder.stop();
+    await stopped;
+    if (signal.aborted) throw new DOMException("aborted", "AbortError");
+    onProgress(1);
+
+    const type = recorder.mimeType || mime || "video/webm";
+    const blob = new Blob(chunks, { type });
+    if (!blob.size) throw new Error("empty");
+    const ext = type.includes("mp4") ? "mp4" : "webm";
+    const slug =
+      project.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "momenku";
+    return { blob, filename: `${slug}.${ext}` };
+  } finally {
+    stream?.getTracks().forEach((t) => t.stop());
+    renderer.dispose();
+    wake?.release().catch(() => undefined);
+    audio.close().catch(() => undefined);
+  }
+}
+
+export function saveBlob(url: string, filename: string) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}

@@ -1,0 +1,43 @@
+# Momenku
+
+Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk browser HP dan tablet, dengan tata letak yang menyesuaikan desktop.
+
+## Fitur
+
+- Pilih foto dan video dari galeri perangkat
+- Tiga gaya video: Liburan Ceria, Umrah Syahdu, dan Reuni Nostalgia
+- Pratinjau langsung, ganti musik, durasi, judul, dan urutan media
+- Unduh video gratis tanpa tanda air
+- Halaman donasi dengan QRIS contoh
+
+Semua pemrosesan terjadi di browser. Foto dan video pengguna tidak diunggah ke server.
+
+## Menjalankan secara lokal
+
+```bash
+npm install
+npm run dev
+```
+
+Buka http://localhost:4317.
+
+Untuk build produksi:
+
+```bash
+npm run build
+npm start
+```
+
+## Struktur
+
+- `src/components/momenku/` — layar aplikasi
+- `src/lib/renderer.ts` — penggambaran frame video di canvas
+- `src/lib/music.ts` — musik latar yang disintesis dengan Web Audio
+- `src/lib/export.ts` — perekaman video dengan MediaRecorder
+- `public/contoh/` — media contoh dari Lorem Picsum (Unsplash)
+
+## Catatan
+
+- Format unduhan mengikuti dukungan browser: MP4 di Safari dan Chrome terbaru, WebM di browser lain.
+- Pembuatan video berlangsung secara real time, jadi halaman perlu tetap terbuka.
+- Untuk menerima donasi sungguhan, ganti kotak QRIS contoh di `src/components/momenku/donation-step.tsx` dengan kode QRIS Anda.
