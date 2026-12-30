@@ -347,9 +347,10 @@ export function EditStep({
           project={project}
           music={music}
           paused={panel !== null || progress !== null}
-          className="mx-auto w-full max-w-[min(100%,calc(44dvh*0.8))] md:max-w-[min(100%,calc(55dvh*0.8))] lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none"
+          frameClassName="max-w-[min(100%,calc(40dvh*0.8))] md:max-w-none"
+          className="mx-auto w-full md:max-w-[min(100%,calc(48dvh*0.8))] lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none"
         />
-        <div className="flex flex-col md:mx-auto md:w-full md:max-w-xl lg:mx-0 lg:max-w-none">
+        <div className="flex flex-col md:mx-auto md:w-full md:max-w-[min(100%,max(24rem,calc(48dvh*0.8)))] lg:mx-0 lg:max-w-none">
           <p className="mb-3 hidden text-sm text-muted-foreground md:block">
             Gaya <span className="font-semibold text-foreground">{project.style.name}</span>
           </p>
@@ -378,7 +379,7 @@ export function EditStep({
           )}
 
         </div>
-          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-xl lg:mx-0 lg:max-w-none">
+          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-[min(100%,max(24rem,calc(48dvh*0.8)))] lg:mx-0 lg:max-w-none">
             <PrimaryButton onClick={download}>
               <Download />
               Unduh video (gratis)

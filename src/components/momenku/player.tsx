@@ -16,12 +16,14 @@ export function Player({
   autoPlay = false,
   paused: forcePause = false,
   className,
+  frameClassName,
 }: {
   project: Project;
   music: MusicChoice;
   autoPlay?: boolean;
   paused?: boolean;
   className?: string;
+  frameClassName?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -182,7 +184,7 @@ export function Player({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-card ring-1 ring-border shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
+      <div className={cn("relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-3xl bg-card ring-1 ring-border shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]", frameClassName)}>
         <canvas
           ref={canvasRef}
           width={VIDEO_W}
@@ -221,7 +223,7 @@ export function Player({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-1.5 sm:gap-2.5">
         <Button
           variant="secondary"
           size="icon"
@@ -232,10 +234,10 @@ export function Player({
         >
           {playing ? <Pause className="size-5 fill-current" /> : <Play className="ml-0.5 size-5 fill-current" />}
         </Button>
-        <div className="min-w-0 flex-1">
+        <span className="w-9 shrink-0 text-center text-xs text-muted-foreground tabular-nums">{formatTime(time)}</span>
         <Slider
           aria-label="Posisi video"
-          className="[&_[data-slot=slider-control]]:h-9 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:data-horizontal:h-1.5"
+          className="min-w-0 flex-1 py-4 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:data-horizontal:h-1.5"
           min={0}
           max={duration}
           step={0.1}
@@ -243,15 +245,11 @@ export function Player({
           disabled={!ready}
           onValueChange={(v) => scrub(Array.isArray(v) ? v[0] : (v as number))}
         />
-        <div className="-mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
-          <span>{formatTime(time)}</span>
-          <span>{formatTime(duration)}</span>
-        </div>
-        </div>
+        <span className="w-9 shrink-0 text-center text-xs text-muted-foreground tabular-nums">{formatTime(duration)}</span>
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 rounded-full"
+          className="hidden size-11 rounded-full sm:inline-flex"
           disabled={!ready}
           aria-label="Ulangi dari awal"
           onClick={() => {
