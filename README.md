@@ -5,7 +5,7 @@ Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk 
 ## Fitur
 
 - Pilih foto dan video dari galeri perangkat
-- Tiga gaya video: Liburan Ceria, Umrah Syahdu, dan Reuni Nostalgia
+- Enam gaya video: Liburan Ceria, Umrah Syahdu, Reuni Nostalgia, Nonton Konser, Ulang Tahun, dan Pernikahan
 - Dimensi video vertikal (9:16), persegi (1:1), dan lanskap (16:9)
 - Teks tiga baris di awal, tengah, dan akhir video
 - Pratinjau langsung, ganti musik dan durasi, serta urutkan media dengan seret dan lepas
@@ -34,7 +34,8 @@ npm start
 
 - `src/components/momenku/` — layar aplikasi
 - `src/lib/renderer.ts` — penggambaran frame video di canvas
-- `src/lib/music.ts` — musik latar yang disintesis dengan Web Audio
+- `src/lib/music.ts` — pemuatan dan pemutaran musik latar
+- `public/musik/` — musik bawaan, dibuat dengan `scripts/compose-music.ts` dan `scripts/render-music.mjs`
 - `src/lib/export.ts` — perekaman video dengan MediaRecorder
 - `public/contoh/` — media contoh dari Lorem Picsum (Unsplash)
 

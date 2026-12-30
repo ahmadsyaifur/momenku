@@ -15,12 +15,15 @@ const PREVIEW_FILTER: Record<StyleId, string> = {
   ceria: "saturate(1.35) brightness(1.08)",
   syahdu: "saturate(0.7) brightness(1.08) contrast(0.9)",
   nostalgia: "sepia(0.65) saturate(1.1) contrast(0.95)",
+  konser: "saturate(1.5) contrast(1.2) brightness(0.8) hue-rotate(40deg)",
+  ultah: "saturate(1.4) brightness(1.1) hue-rotate(-15deg)",
+  nikah: "saturate(0.8) brightness(1.12) contrast(0.9) sepia(0.15)",
 };
 
 function StylePreview({ style, items, format }: { style: VideoStyle; items: MediaItem[]; format: FormatId }) {
   const preview = useMemo<Project>(() => {
-    const list = items.slice(0, 3);
-    return { items: list, style, format: getFormat(format), captions: defaultCaptions(style), duration: list.length * 4 };
+    const list = items.slice(0, 4);
+    return { items: list, style, format: getFormat(format), captions: defaultCaptions(style), duration: list.length * 4 + (style.id === "ceria" ? 3 : 0) };
   }, [items, style, format]);
   const music = useMemo<MusicChoice>(() => ({ kind: "track", id: style.music }), [style]);
   const f = preview.format;
@@ -51,7 +54,7 @@ export function StyleStep({
   return (
     <div className="flex flex-1 flex-col">
       <StepHeading title="Pilih gaya video">Ketuk tombol putar untuk melihat contohnya.</StepHeading>
-      <div role="radiogroup" aria-label="Gaya video" className="grid gap-3.5 md:grid-cols-3 md:gap-4 lg:gap-5">
+      <div role="radiogroup" aria-label="Gaya video" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:gap-5">
         {STYLES.map((style, i) => {
           const on = style.id === value;
           const cover = items[i % items.length] ?? items[0];
@@ -59,7 +62,7 @@ export function StyleStep({
             <div
               key={style.id}
               className={cn(
-                "glass relative flex items-center gap-4 rounded-3xl border p-3.5 transition md:flex-col md:items-stretch md:p-4",
+                "glass relative flex flex-col gap-3 rounded-3xl border p-2.5 transition md:gap-4 md:p-4",
                 on ? "border-primary bg-primary/8 shadow-[0_0_0_1px_var(--primary),0_20px_50px_-25px_var(--primary)]" : "hover:border-primary/30",
               )}
             >
@@ -78,7 +81,7 @@ export function StyleStep({
                   setPreviewing(style);
                 }}
                 aria-label={`Putar contoh ${style.name}`}
-                className="group relative z-10 size-24 shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60 md:aspect-[4/5] md:size-auto md:w-full lg:aspect-[4/3]"
+                className="group relative z-10 aspect-[4/3] w-full shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -89,21 +92,21 @@ export function StyleStep({
                 />
                 <span className="absolute inset-0 opacity-30 mix-blend-soft-light" style={{ background: style.accent }} />
                 <span className="absolute inset-0 grid place-items-center">
-                  <span className="grid size-11 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/30 backdrop-blur-md">
+                  <span className="grid size-10 place-items-center rounded-full bg-black/45 md:size-11 text-white ring-1 ring-white/30 backdrop-blur-md">
                     <Play className="ml-0.5 size-5 fill-current" />
                   </span>
                 </span>
               </button>
-              <div className="pointer-events-none min-w-0 flex-1 md:px-1 md:pb-1">
+              <div className="pointer-events-none min-w-0 flex-1 px-1 pb-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold md:text-xl">{style.name}</span>
+                  <span className="text-base leading-tight font-semibold md:text-xl">{style.name}</span>
                   {on && (
                     <span className="accent-fill grid size-5 shrink-0 place-items-center rounded-full text-primary-foreground">
                       <Check className="size-3.5" strokeWidth={3} />
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-[0.95rem] text-muted-foreground">{style.description}</p>
+                <p className="mt-1 text-sm text-muted-foreground md:text-[0.95rem]">{style.description}</p>
               </div>
             </div>
           );

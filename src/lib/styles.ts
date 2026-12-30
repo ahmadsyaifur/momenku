@@ -1,4 +1,4 @@
-export type StyleId = "ceria" | "syahdu" | "nostalgia";
+export type StyleId = "ceria" | "syahdu" | "nostalgia" | "konser" | "ultah" | "nikah";
 
 export type VideoStyle = {
   id: StyleId;
@@ -18,10 +18,10 @@ export const STYLES: VideoStyle[] = [
     name: "Liburan Ceria",
     description: "Musik riang, warna cerah",
     defaultTitle: "Liburan Keluarga",
-    music: "mentari",
+    music: "tropis",
     accent: "#f2a65a",
     secondsPerItem: 7.5,
-    transition: 0.45,
+    transition: 0.6,
     motion: 0.14,
   },
   {
@@ -29,7 +29,7 @@ export const STYLES: VideoStyle[] = [
     name: "Umrah Syahdu",
     description: "Lembut dan tenang",
     defaultTitle: "Perjalanan Umrah",
-    music: "teduh",
+    music: "hening",
     accent: "#8fc1a9",
     secondsPerItem: 7.5,
     transition: 1.4,
@@ -40,11 +40,44 @@ export const STYLES: VideoStyle[] = [
     name: "Reuni Nostalgia",
     description: "Hangat, gaya album lama",
     defaultTitle: "Reuni Kita",
-    music: "kenangan",
+    music: "senja",
     accent: "#d9b45a",
     secondsPerItem: 7.5,
     transition: 0.9,
     motion: 0.08,
+  },
+  {
+    id: "konser",
+    name: "Nonton Konser",
+    description: "Energik, lampu panggung",
+    defaultTitle: "Malam Konser",
+    music: "panggung",
+    accent: "#c084fc",
+    secondsPerItem: 5,
+    transition: 0.35,
+    motion: 0.16,
+  },
+  {
+    id: "ultah",
+    name: "Ulang Tahun",
+    description: "Meriah dengan konfeti",
+    defaultTitle: "Selamat Ulang Tahun",
+    music: "pesta",
+    accent: "#ff7eb6",
+    secondsPerItem: 6,
+    transition: 0.55,
+    motion: 0.12,
+  },
+  {
+    id: "nikah",
+    name: "Pernikahan",
+    description: "Romantis dan elegan",
+    defaultTitle: "Hari Bahagia Kami",
+    music: "janji",
+    accent: "#f3d9c4",
+    secondsPerItem: 7.5,
+    transition: 1.3,
+    motion: 0.07,
   },
 ];
 
