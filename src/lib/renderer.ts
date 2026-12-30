@@ -105,10 +105,10 @@ const GRADES: Record<Exclude<StyleId, "nostalgia">, Grade> = {
     ["screen", "rgba(255,236,224,0.18)"],
   ],
   sinema: [
-    ["saturation", "rgba(128,128,128,0.18)"],
-    ["soft-light", "rgba(20,110,130,0.55)"],
-    ["overlay", "rgba(255,150,80,0.16)"],
-    ["multiply", "rgba(200,205,215,0.3)"],
+    ["saturation", "rgba(128,128,128,0.25)"],
+    ["soft-light", "rgba(10,100,125,0.75)"],
+    ["overlay", "rgba(255,140,70,0.2)"],
+    ["multiply", "rgba(190,200,210,0.25)"],
   ],
 };
 
@@ -484,7 +484,7 @@ export class Renderer {
       ctx.drawImage(this.grain, -ox, -ox, W + 40, H + 40);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
-      const bar = H * (W > H ? 0.11 : 0.07);
+      const bar = H * (W > H ? 0.12 : 0.09);
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, bar);
       ctx.fillRect(0, H - bar, W, bar);
@@ -495,7 +495,7 @@ export class Renderer {
       const R = Math.max(W, H);
       const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, R * 0.75);
       v.addColorStop(0, "rgba(0,0,0,0)");
-      v.addColorStop(1, id === "konser" ? "rgba(10,0,25,0.7)" : id === "sinema" ? "rgba(0,8,14,0.65)" : id === "nikah" ? "rgba(60,30,20,0.3)" : "rgba(0,0,0,0.45)");
+      v.addColorStop(1, id === "konser" ? "rgba(10,0,25,0.7)" : id === "sinema" ? "rgba(0,8,14,0.45)" : id === "nikah" ? "rgba(60,30,20,0.3)" : "rgba(0,0,0,0.45)");
       ctx.fillStyle = v;
       ctx.fillRect(0, 0, W, H);
     }

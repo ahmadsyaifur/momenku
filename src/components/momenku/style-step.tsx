@@ -55,15 +55,18 @@ export function StyleStep({
   return (
     <div className="flex flex-1 flex-col">
       <StepHeading title="Pilih gaya video">Ketuk tombol putar untuk melihat contohnya.</StepHeading>
-      <div role="radiogroup" aria-label="Gaya video" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:gap-5">
+      <div className="grid gap-5 md:grid-cols-3 md:gap-4 lg:gap-5">
+      <div role="radiogroup" aria-label="Gaya video" className="grid grid-cols-2 gap-3 md:contents">
         {STYLES.map((style, i) => {
           const on = style.id === value;
-          const cover = items[i % items.length] ?? items[0];
+          const cover = items[(i + Math.floor(i / items.length)) % items.length] ?? items[0];
+          const wide = i === STYLES.length - 1 && STYLES.length % 2 === 1;
           return (
             <div
               key={style.id}
               className={cn(
-                "glass relative flex flex-col gap-2 rounded-3xl border p-2 transition md:gap-3 md:p-3",
+                "glass relative flex gap-2 rounded-3xl border p-2 transition md:gap-3 md:p-3",
+                wide ? "col-span-2 items-center md:col-span-1 md:flex-col md:items-stretch" : "flex-col",
                 on ? "border-primary bg-primary/8 shadow-[0_0_0_1px_var(--primary),0_20px_50px_-25px_var(--primary)]" : "hover:border-primary/30",
               )}
             >
@@ -82,7 +85,7 @@ export function StyleStep({
                   setPreviewing(style);
                 }}
                 aria-label={`Putar contoh ${style.name}`}
-                className="group relative z-10 aspect-[16/10] w-full shrink-0 lg:aspect-[16/9] overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
+                className={cn("group relative z-10 shrink-0", wide ? "aspect-video w-[calc(50%-0.6rem)] md:aspect-[16/10] md:w-full lg:aspect-[16/9]" : "aspect-[16/10] w-full lg:aspect-[16/9]", "overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60")}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -92,6 +95,12 @@ export function StyleStep({
                   className="size-full object-cover transition duration-500 group-hover:scale-105"
                 />
                 <span className="absolute inset-0 opacity-30 mix-blend-soft-light" style={{ background: style.accent }} />
+                {style.id === "sinema" && (
+                  <>
+                    <span className="absolute inset-x-0 top-0 h-[12%] bg-black" />
+                    <span className="absolute inset-x-0 bottom-0 h-[12%] bg-black" />
+                  </>
+                )}
                 <span className="absolute inset-0 grid place-items-center">
                   <span className="grid size-10 place-items-center rounded-full bg-black/45 md:size-11 text-white ring-1 ring-white/30 backdrop-blur-md">
                     <Play className="ml-0.5 size-5 fill-current" />
@@ -114,7 +123,8 @@ export function StyleStep({
         })}
       </div>
 
-      <FormatPicker value={format} onChange={onFormat} compact className="mt-5 md:mx-auto md:w-full md:max-w-md" />
+      <FormatPicker value={format} onChange={onFormat} compact className="md:col-span-2 md:self-center md:rounded-3xl md:border md:bg-card/40 md:p-5" />
+      </div>
 
       <Actions className="md:mx-auto md:mt-6 md:w-full md:max-w-md">
         <PrimaryButton onClick={onCreate}>
