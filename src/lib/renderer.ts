@@ -151,6 +151,7 @@ export class Renderer {
   private stackBg: { key: string; canvas: HTMLCanvasElement } | null = null;
   private fontFamily: string;
   private bodyFamily: string;
+  private scriptFamily: string;
   project: Project;
 
   constructor(project: Project) {
@@ -161,6 +162,7 @@ export class Renderer {
     this.underCtx = this.under.getContext("2d")!;
     this.fontFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "serif";
     this.bodyFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-sans").trim() || "sans-serif";
+    this.scriptFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-script").trim() || "cursive";
   }
 
   async load(onProgress?: (done: number, total: number) => void) {
@@ -185,6 +187,7 @@ export class Renderer {
     );
     this.sources = loaded;
     await document.fonts?.ready;
+    await document.fonts?.load(`400 96px ${this.scriptFamily}`).catch(() => undefined);
   }
 
   private get W() {
@@ -197,13 +200,38 @@ export class Renderer {
     return Math.min(this.W, this.H) / 720;
   }
 
-  /** Length of the photo-stack opening used by Liburan Ceria. */
+  private get trailer() {
+    const id = this.project.style.id;
+    return id === "sinema" || id === "nikah";
+  }
+
+  /** Length of the opening scene: the photo stack, or the trailer curtain. */
   get intro() {
-    return this.project.style.id === "ceria" ? Math.min(3.2, this.project.duration * 0.25) : 0;
+    if (this.project.style.id === "ceria") return Math.min(3.2, this.project.duration * 0.25);
+    return this.trailer ? Math.min(2.4, this.project.duration * 0.12) : 0;
+  }
+
+  /** Length of the closing scene after the last shot. */
+  get outro() {
+    return this.trailer ? Math.min(6, this.project.duration * 0.2) : 0;
+  }
+
+  private get collapse() {
+    return Math.min(1.15, this.outro * 0.28);
+  }
+
+  private get contentEnd() {
+    return this.project.duration - this.outro;
   }
 
   get slot() {
-    return (this.project.duration - this.intro) / Math.max(1, this.sources.length);
+    return (this.project.duration - this.intro - this.outro) / Math.max(1, this.sources.length);
+  }
+
+  private letterbox() {
+    const { W, H } = this;
+    if (!this.trailer) return 0;
+    return H * (W > H ? 0.12 : W === H ? 0.1 : 0.08);
   }
 
   private get fade() {
@@ -218,6 +246,35 @@ export class Renderer {
     return Math.max(0, Math.min(this.sources.length - 1, Math.floor((time - this.intro) / this.slot)));
   }
 
+  /** 1 when the picture is fully open, 0 when it has closed to a line. */
+  private openAmount(time: number) {
+    if (!this.trailer) return 1;
+    const hold = 0.2;
+    if (time < this.intro) return easeInOut(clamp01((time - hold) / Math.max(0.2, this.intro - hold)));
+    const closeStart = this.contentEnd;
+    if (time > closeStart) return 1 - easeInOut(clamp01((time - closeStart) / this.collapse));
+    return 1;
+  }
+
+  private curtain(ctx: CanvasRenderingContext2D, open: number) {
+    if (!this.trailer) return;
+    const { W, H } = this;
+    const rest = this.letterbox();
+    const closed = H / 2 - 1.5 * this.unit;
+    const bar = rest + (closed - rest) * (1 - clamp01(open));
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, bar);
+    ctx.fillRect(0, H - bar, W, bar);
+    if (open < 0.08) {
+      const glow = ctx.createLinearGradient(0, H / 2 - 18 * this.unit, 0, H / 2 + 18 * this.unit);
+      glow.addColorStop(0, "rgba(255,255,255,0)");
+      glow.addColorStop(0.5, `rgba(255,255,255,${0.55 * (1 - open / 0.08)})`);
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, H / 2 - 18 * this.unit, W, 36 * this.unit);
+    }
+  }
+
   /** Keeps video clips playing in step with the timeline. */
   sync(time: number, playing: boolean) {
     const slot = this.slot;
@@ -225,7 +282,7 @@ export class Renderer {
       const v = s.video;
       if (!v) return;
       const start = this.startOf(i);
-      const end = this.intro + (i + 1) * slot;
+      const end = i === this.sources.length - 1 ? this.contentEnd + this.collapse : this.intro + (i + 1) * slot;
       const active = playing && time >= start && time < end;
       if (active) {
         const local = (time - start) % (v.duration || 1);
@@ -557,12 +614,6 @@ export class Renderer {
       }
       ctx.drawImage(this.overlay.canvas, 0, 0, W, H);
     }
-    if (id === "sinema") {
-      const bar = H * (W > H ? 0.12 : 0.09);
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, W, bar);
-      ctx.fillRect(0, H - bar, W, bar);
-    }
   }
 
   private drawCaption(ctx: CanvasRenderingContext2D, caption: Caption, alpha: number, lift = 0) {
@@ -636,7 +687,7 @@ export class Renderer {
       topLines.length * slh + (topLines.length && lines.length ? gap : 0) +
       lines.length * lh + (bottomLines.length && (lines.length || topLines.length) ? gap : 0) +
       bottomLines.length * slh;
-    let y = H - H * (style.id === "sinema" ? 0.16 : 0.1) - total + lift * unit;
+    let y = H - H * (style.id === "sinema" || style.id === "nikah" ? 0.16 : 0.1) - total + lift * unit;
 
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
@@ -669,6 +720,88 @@ export class Renderer {
     ctx.restore();
   }
 
+
+  private drawDust(ctx: CanvasRenderingContext2D, time: number, alpha: number) {
+    if (alpha <= 0) return;
+    const { W, H, unit } = this;
+    ctx.save();
+    ctx.fillStyle = "#fff";
+    for (let k = 0; k < 48; k++) {
+      const x = ((rand(k + 3) + time * 0.012 * (rand(k) - 0.4)) % 1 + 1) % 1;
+      const y = ((rand(k + 40) - time * 0.008) % 1 + 1) % 1;
+      ctx.globalAlpha = alpha * (0.25 + rand(k + 80) * 0.55);
+      ctx.beginPath();
+      ctx.arc(x * W, y * H, (0.8 + rand(k + 10) * 1.6) * unit, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private drawEndCard(ctx: CanvasRenderingContext2D, local: number, still: boolean) {
+    const { W, H, unit } = this;
+    const caption = this.project.captions.end;
+    const wedding = this.project.style.id === "nikah";
+    const card = Math.max(1.2, this.outro - this.collapse);
+    const fadeAt = Math.max(0.7, card - 0.7);
+    const fade = still ? 1 : 1 - clamp01((local - fadeAt) / 0.55);
+    const dustIn = clamp01(local / Math.min(0.45, card * 0.2));
+    const dustOut = 1 - clamp01((local - Math.max(0, card - 0.4)) / 0.35);
+    const dust = still ? 0.8 : dustIn * dustOut;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+    this.drawDust(ctx, local + 4, dust * (still ? 1 : Math.max(fade, 0.15)));
+    if (!hasCaption(caption) || fade <= 0) return;
+
+    const main = caption.main.trim();
+    const top = caption.top.trim();
+    const bottom = caption.bottom.trim();
+    const writeFor = Math.min(1.7, card * 0.38);
+    const write = still ? 1 : clamp01(local / writeFor);
+    const line = still ? 1 : clamp01((local - writeFor) / Math.min(0.4, card * 0.16));
+    const restAt = writeFor + Math.min(0.35, card * 0.12);
+    const rest = still ? 1 : clamp01((local - restAt) / Math.min(0.4, card * 0.16));
+    const maxW = W * (W > H ? 0.7 : 0.82);
+    const ink = wedding ? "#fff6ee" : "#ffffff";
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = ink;
+
+    let size = 92 * unit;
+    const script = () => (ctx.font = `400 ${size}px ${this.scriptFamily}`);
+    script();
+    while (main && ctx.measureText(main).width > maxW && size > 48 * unit) {
+      size -= 4 * unit;
+      script();
+    }
+    const mainY = H * 0.48;
+    if (main) {
+      const tw = Math.min(maxW, ctx.measureText(main).width);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(W / 2 - tw / 2 - 8 * unit, mainY - size, tw * write + 8 * unit, size * 2.2);
+      ctx.clip();
+      ctx.globalAlpha = fade;
+      ctx.fillText(main, W / 2, mainY, maxW);
+      ctx.restore();
+    }
+
+    const ruleY = mainY + size * 0.62;
+    const rule = Math.min(W * 0.28, 180 * unit);
+    ctx.globalAlpha = fade * line;
+    ctx.fillRect(W / 2 - rule, ruleY, rule * 2 * line, Math.max(1, 1.5 * unit));
+
+    const small = 26 * unit;
+    ctx.font = `500 ${small}px ${this.bodyFamily}`;
+    ctx.letterSpacing = `${4 * unit}px`;
+    ctx.globalAlpha = fade * rest * 0.9;
+    if (top) ctx.fillText(top, W / 2, mainY - size * 0.85, maxW);
+    if (bottom) ctx.fillText(bottom, W / 2, ruleY + small * 1.5, maxW);
+    ctx.letterSpacing = "0px";
+    ctx.restore();
+  }
+
   draw(ctx: CanvasRenderingContext2D, at: number, poster: boolean | CaptionPart = false) {
     const { W, H } = this;
     const time = Math.min(this.project.duration, Math.max(0, at));
@@ -683,19 +816,35 @@ export class Renderer {
     const { duration, captions } = this.project;
     const intro = this.intro;
     const part = poster === true ? "start" : poster;
+    const trailer = this.trailer;
 
-    if (intro > 0 && (poster ? part === "start" : time < intro)) {
+    if (part === "end" && trailer) {
+      this.drawEndCard(ctx, this.outro, true);
+      ctx.restore();
+      return;
+    }
+
+    const closing = trailer && !part && time >= this.contentEnd + this.collapse;
+    if (closing) {
+      this.drawEndCard(ctx, time - this.contentEnd - this.collapse, false);
+    } else if (intro > 0 && this.project.style.id === "ceria" && (poster ? part === "start" : time < intro)) {
       this.drawStack(ctx, poster ? intro - 0.65 : time);
     } else {
       const slot = this.slot;
-      const i = this.indexAt(time);
+      const shotTime = poster ? (part === "middle" ? duration / 2 : intro) : time;
+      const i = this.indexAt(Math.min(shotTime, this.contentEnd - 0.001));
       this.trimCache(i);
-      this.drawSource(ctx, i, Math.max(time, intro));
+      this.drawSource(ctx, i, Math.max(shotTime, intro));
       const next = intro + (i + 1) * slot;
-      if (i < n - 1 && time > next - this.fade) {
+      if (!poster && i < n - 1 && time > next - this.fade && time < this.contentEnd) {
         this.drawTransition(ctx, i, time, clamp01((time - (next - this.fade)) / this.fade));
       }
       this.drawEffects(ctx);
+      const open = poster ? 1 : this.openAmount(time);
+      this.curtain(ctx, open);
+      if (trailer && !poster && time > this.contentEnd) {
+        this.drawDust(ctx, time, clamp01((time - this.contentEnd) / this.collapse) * 0.7);
+      }
     }
 
     if (part) {
@@ -704,21 +853,27 @@ export class Renderer {
       return;
     }
 
-    const span = Math.min(3.5, duration / 4);
-    const windows: [CaptionPart, number][] = [
-      ["start", 0],
-      ["middle", (duration - span) / 2],
-      ["end", duration - span],
-    ];
-    for (const [p, from] of windows) {
-      const local = time - from;
-      if (local < 0 || local > span) continue;
-      const fadeIn = clamp01(local / 0.6);
-      const fadeOut = p === "end" ? 1 : clamp01((span - local) / 0.7);
-      this.drawCaption(ctx, captions[p], fadeIn * fadeOut, (1 - ease(clamp01(local / 0.8))) * 30);
+    if (!closing) {
+      const span = Math.min(3.5, duration / 4);
+      const windows: [CaptionPart, number][] = [
+        ["start", trailer ? intro : 0],
+        ["middle", (duration - span) / 2],
+        ["end", duration - span],
+      ];
+      for (const [p, from] of windows) {
+        if (trailer && p === "end") continue;
+        const local = time - from;
+        if (local < 0 || local > span) continue;
+        if (time >= this.contentEnd) continue;
+        const fadeIn = clamp01(local / 0.6);
+        const fadeOut = p === "end" ? 1 : clamp01((span - local) / 0.7);
+        this.drawCaption(ctx, captions[p], fadeIn * fadeOut, (1 - ease(clamp01(local / 0.8))) * 30);
+      }
     }
 
-    const edge = Math.max(1 - clamp01(time / 0.5), 1 - clamp01((duration - time) / 0.8));
+    const startFade = trailer ? 0 : 1 - clamp01(time / 0.5);
+    const endFade = closing ? 0 : 1 - clamp01((duration - time) / 0.8);
+    const edge = Math.max(startFade, endFade);
     if (edge > 0) {
       ctx.fillStyle = `rgba(0,0,0,${edge})`;
       ctx.fillRect(0, 0, W, H);
@@ -730,7 +885,13 @@ export class Renderer {
   clips() {
     return this.sources.flatMap((s, i) =>
       s.video
-        ? [{ index: i, src: s.item.src, start: this.startOf(i), end: this.intro + (i + 1) * this.slot, duration: s.video.duration || 1 }]
+        ? [{
+            index: i,
+            src: s.item.src,
+            start: this.startOf(i),
+            end: i === this.sources.length - 1 ? this.contentEnd + this.collapse : this.intro + (i + 1) * this.slot,
+            duration: s.video.duration || 1,
+          }]
         : [],
     );
   }
