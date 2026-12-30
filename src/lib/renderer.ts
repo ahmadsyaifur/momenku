@@ -184,7 +184,7 @@ export class Renderer {
       const ix = -fw / 2 + 22;
       const iy = -fh / 2 + 22;
       const iw = fw - 44;
-      const ih = fh - 110;
+      const ih = fh - Math.min(110, fh * 0.14);
       ctx.beginPath();
       ctx.rect(ix, iy, iw, ih);
       ctx.clip();

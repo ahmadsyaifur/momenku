@@ -273,7 +273,7 @@ export function EditStep({
         style={{ "--ratio": ratio } as React.CSSProperties}
         className={cn(
           "flex flex-1 flex-col gap-4 md:gap-5 lg:grid lg:flex-none lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12",
-          landscape ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]",
+          landscape ? "lg:grid-cols-2 lg:grid-rows-[auto_auto]" : "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]",
         )}
       >
         <Player
@@ -281,14 +281,22 @@ export function EditStep({
           music={music}
           paused={panel !== null || progress !== null}
           poster={poster}
-          frameClassName="max-w-[min(100%,calc(40dvh*var(--ratio)))] md:max-w-[min(100%,calc(48dvh*var(--ratio)))] lg:max-w-[min(100%,calc(70dvh*var(--ratio)))]"
-          className="mx-auto w-full md:max-w-[min(100%,max(28rem,calc(48dvh*var(--ratio))))] lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none"
+          frameClassName={cn(
+            "max-w-[min(100%,calc(38dvh*var(--ratio)))] md:max-w-[min(100%,calc(44dvh*var(--ratio)))]",
+            landscape ? "lg:max-w-[min(100%,calc(52dvh*var(--ratio)))]" : "lg:max-w-[min(100%,calc(70dvh*var(--ratio)))]",
+          )}
+          className={cn(
+            "mx-auto w-full md:max-w-[min(100%,max(28rem,calc(44dvh*var(--ratio))))]",
+            landscape
+              ? "lg:col-span-2 lg:max-w-[min(100%,calc(52dvh*var(--ratio)))]"
+              : "lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none",
+          )}
         />
-        <div className="flex flex-col md:mx-auto md:w-full md:max-w-[min(100%,max(28rem,calc(48dvh*var(--ratio))))] lg:mx-0 lg:max-w-none">
+        <div className="flex flex-col md:mx-auto md:w-full md:max-w-[min(100%,max(28rem,calc(44dvh*var(--ratio))))] lg:mx-0 lg:max-w-none">
           <p className="mb-3 hidden text-sm text-muted-foreground md:block">
             Gaya <span className="font-semibold text-foreground">{project.style.name}</span>
           </p>
-          <FormatPicker value={format.id} onChange={onFormat} className="mb-4" />
+          <FormatPicker compact value={format.id} onChange={onFormat} className="mb-3" />
           <div className="grid grid-cols-2 gap-3">
             {tools.map((t) => (
               <Button
@@ -314,7 +322,7 @@ export function EditStep({
           )}
 
         </div>
-          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-[min(100%,max(28rem,calc(48dvh*var(--ratio))))] lg:mx-0 lg:max-w-none">
+          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-[min(100%,max(28rem,calc(44dvh*var(--ratio))))] lg:mx-0 lg:max-w-none">
             <PrimaryButton onClick={download}>
               <Download />
               Unduh video (gratis)
@@ -363,7 +371,7 @@ export function EditStep({
         />
       </Panel>
 
-      <Panel open={panel === "order"} onOpenChange={close} title="Atur foto" description="Tahan dan seret media untuk mengubah urutannya.">
+      <Panel open={panel === "order"} onOpenChange={close} title="Atur foto" description="Seret media untuk mengubah urutannya. Di layar sentuh, tahan sebentar lalu geser.">
         <OrderPanel items={project.items} onMove={onMove} onRemove={onRemove} onAddMore={onAddMore} />
         <PrimaryButton onClick={() => setPanel(null)}>Selesai</PrimaryButton>
       </Panel>

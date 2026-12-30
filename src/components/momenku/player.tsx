@@ -212,11 +212,11 @@ export function Player({
             type="button"
             onClick={() => (playing ? halt() : start())}
             aria-label={playing ? "Jeda video" : "Putar video"}
-            className="group absolute inset-0 grid place-items-center outline-none focus-visible:ring-4 focus-visible:ring-primary/60 focus-visible:ring-inset"
+            className="group absolute inset-0 flex items-start justify-center pt-[14%] outline-none focus-visible:ring-4 focus-visible:ring-primary/60 focus-visible:ring-inset"
           >
             {!playing && (
-              <span className="grid size-20 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/30 backdrop-blur-md transition group-hover:scale-105 group-active:scale-95">
-                <Play className="ml-1 size-9 fill-current" />
+              <span className="grid size-14 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/30 backdrop-blur-md transition group-hover:scale-105 group-active:scale-95">
+                <Play className="ml-0.5 size-6 fill-current" />
               </span>
             )}
           </button>
