@@ -376,6 +376,28 @@ const SONGS: Record<string, Composer> = {
     ], 0.08);
     return s;
   },
+  layar: () => {
+    const s = new Studio(72, 8, 0.6);
+    const prog = [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [48, 55, 60, 64, 67], [43, 50, 55, 59, 62]];
+    for (let bar = 0; bar < 8; bar++) {
+      const c = prog[bar % 4];
+      const b = bar * 4;
+      const lift = bar >= 4 ? 1.4 : 1;
+      s.chord("strings", c.slice(1), b, 4, 0.02 * lift);
+      s.note("sub", c[0] - 12, b, 4, 0.16);
+      for (let k = 0; k < 8; k++) s.note("piano", c[2 + (k % 3)] + 12, b + k / 2, 0.5, 0.035 * lift, k % 2 ? 0.3 : -0.3);
+      s.kick(b, 0.5 * lift);
+      if (bar >= 4) {
+        s.kick(b + 2.5, 0.35);
+        s.hit(b + 3, "snare", 0.1);
+      }
+    }
+    s.melody("strings", 0, [
+      [69, 2], [72, 2], [72, 3], [69, 1], [67, 2], [72, 2], [71, 4],
+      [76, 2], [79, 2], [77, 3], [76, 1], [76, 2], [72, 2], [74, 4],
+    ], 0.03);
+    return s;
+  },
   janji: () => {
     const s = new Studio(70, 8, 0.5);
     const prog = [[48, 55, 60, 64, 67], [47, 55, 59, 62, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60]];

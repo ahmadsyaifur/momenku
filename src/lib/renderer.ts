@@ -104,6 +104,12 @@ const GRADES: Record<Exclude<StyleId, "nostalgia">, Grade> = {
     ["soft-light", "rgba(255,190,165,0.6)"],
     ["screen", "rgba(255,236,224,0.18)"],
   ],
+  sinema: [
+    ["saturation", "rgba(128,128,128,0.18)"],
+    ["soft-light", "rgba(20,110,130,0.55)"],
+    ["overlay", "rgba(255,150,80,0.16)"],
+    ["multiply", "rgba(200,205,215,0.3)"],
+  ],
 };
 
 const SWIPES: [number, number][] = [
@@ -119,7 +125,6 @@ const PILE: [number, number, number][] = [
   [0.12, 0.12, 0.02],
 ];
 
-const CONFETTI = ["#ff7eb6", "#ffd166", "#6ee7b7", "#7cc4ff", "#c4a1ff"];
 
 export class Renderer {
   private sources: Source[] = [];
@@ -240,7 +245,7 @@ export class Renderer {
   private drawSource(ctx: CanvasRenderingContext2D, index: number, time: number) {
     const s = this.sources[index];
     const { style } = this.project;
-    const { W, H, unit } = this;
+    const { W, H } = this;
     const slot = this.slot;
     const start = this.startOf(index);
     const p = clamp01((time - start) / (slot + this.fade));
@@ -248,11 +253,7 @@ export class Renderer {
     const [sw, sh] = sizeOf(el);
     const dir = index % 2 === 0 ? 1 : -1;
     const motion = s.video ? style.motion * 0.3 : style.motion;
-    let zoom = 1 + motion * (dir > 0 ? p : 1 - p);
-    if (style.id === "konser") {
-      const beat = (time * 126) / 60;
-      zoom += 0.025 * Math.pow(1 - (beat % 1), 3);
-    }
+    const zoom = 1 + motion * (dir > 0 ? p : 1 - p);
     const pan = (p - 0.5) * dir;
 
     ctx.save();
@@ -305,15 +306,6 @@ export class Renderer {
     }
     this.grade(ctx, style.id, 0, 0, W, H);
 
-    if (style.id === "nikah") {
-      const inset = 28 * unit;
-      ctx.strokeStyle = "rgba(255,244,232,0.95)";
-      ctx.lineWidth = 4 * unit;
-      ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
-      ctx.strokeStyle = "rgba(255,244,232,0.6)";
-      ctx.lineWidth = 2 * unit;
-      ctx.strokeRect(inset + 10 * unit, inset + 10 * unit, W - (inset + 10 * unit) * 2, H - (inset + 10 * unit) * 2);
-    }
     ctx.restore();
   }
 
@@ -458,6 +450,13 @@ export class Renderer {
       ctx.restore();
       return;
     }
+    if (id === "sinema") {
+      // Dip through black between shots.
+      if (raw >= 0.5) ctx.drawImage(this.layer, 0, 0);
+      ctx.fillStyle = `rgba(0,0,0,${Math.sin(Math.PI * raw)})`;
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
     const t = ease(raw);
     ctx.globalAlpha = t;
     ctx.drawImage(this.layer, 0, 0);
@@ -469,7 +468,7 @@ export class Renderer {
   }
 
   private drawEffects(ctx: CanvasRenderingContext2D, time: number) {
-    const { W, H, unit } = this;
+    const { W, H } = this;
     const id = this.project.style.id;
     ctx.save();
     if (id === "nostalgia") {
@@ -478,68 +477,17 @@ export class Renderer {
       const ox = (Math.floor(time * 12) * 37) % 40;
       ctx.drawImage(this.grain, -ox, -ox, W + 40, H + 40);
     }
-    if (id === "konser") {
-      ctx.globalCompositeOperation = "screen";
-      const colors = ["192,132,252", "56,189,248", "244,114,182", "250,204,21"];
-      const pulse = 0.6 + 0.4 * Math.pow(1 - (((time * 126) / 60) % 1), 2);
-      for (let k = 0; k < 4; k++) {
-        const x = (W * (k + 0.5)) / 4;
-        const sway = Math.sin(time * 1.4 + k * 1.7) * W * 0.35;
-        const g = ctx.createLinearGradient(x, 0, x + sway, H * 0.8);
-        g.addColorStop(0, `rgba(${colors[k]},${0.55 * pulse})`);
-        g.addColorStop(1, `rgba(${colors[k]},0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(x - 8 * unit, 0);
-        ctx.lineTo(x + 8 * unit, 0);
-        ctx.lineTo(x + sway + 110 * unit, H * 0.8);
-        ctx.lineTo(x + sway - 110 * unit, H * 0.8);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    if (id === "ultah") {
-      // Party bunting along the top edge.
-      const flags = Math.round(W / (70 * unit));
-      const fw = W / flags;
-      for (let k = 0; k < flags; k++) {
-        const x = k * fw;
-        const y0 = Math.sin((k / flags) * Math.PI) * 30 * unit;
-        const y1 = Math.sin(((k + 1) / flags) * Math.PI) * 30 * unit;
-        ctx.fillStyle = CONFETTI[k % CONFETTI.length];
-        ctx.beginPath();
-        ctx.moveTo(x, y0);
-        ctx.lineTo(x + fw, y1);
-        ctx.lineTo(x + fw / 2, (y0 + y1) / 2 + 60 * unit);
-        ctx.closePath();
-        ctx.fill();
-      }
-      for (let k = 0; k < 90; k++) {
-        const speed = 0.08 + rand(k) * 0.1;
-        const y = (((rand(k + 100) + time * speed) % 1) * 1.1 - 0.05) * H;
-        const x = rand(k + 200) * W + Math.sin(time * 2 + k) * 18 * unit;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(time * (2 + rand(k + 300) * 4) + k);
-        ctx.globalAlpha = 0.95;
-        ctx.fillStyle = CONFETTI[k % CONFETTI.length];
-        const sz = (14 + rand(k + 400) * 12) * unit;
-        ctx.fillRect(-sz / 2, -sz / 4, sz, sz / 2);
-        ctx.restore();
-      }
-    }
-    if (id === "nikah") {
-      ctx.globalCompositeOperation = "screen";
-      for (let k = 0; k < 28; k++) {
-        const x = ((rand(k + 20) + time * 0.01 * (rand(k) - 0.3)) % 1 + 1) % 1;
-        const y = (((rand(k + 40) - time * 0.02) % 1) + 1) % 1;
-        const r = (12 + rand(k + 60) * 40) * unit;
-        const g = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, r);
-        g.addColorStop(0, "rgba(255,230,205,0.5)");
-        g.addColorStop(1, "rgba(255,230,205,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(x * W - r, y * H - r, r * 2, r * 2);
-      }
+    if (id === "sinema") {
+      ctx.globalAlpha = 0.06;
+      ctx.globalCompositeOperation = "overlay";
+      const ox = (Math.floor(time * 24) * 29) % 40;
+      ctx.drawImage(this.grain, -ox, -ox, W + 40, H + 40);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      const bar = H * (W > H ? 0.11 : 0.07);
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, W, bar);
+      ctx.fillRect(0, H - bar, W, bar);
     }
     ctx.restore();
 
@@ -547,7 +495,7 @@ export class Renderer {
       const R = Math.max(W, H);
       const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, R * 0.75);
       v.addColorStop(0, "rgba(0,0,0,0)");
-      v.addColorStop(1, id === "konser" ? "rgba(10,0,25,0.7)" : id === "nikah" ? "rgba(60,30,20,0.3)" : "rgba(0,0,0,0.45)");
+      v.addColorStop(1, id === "konser" ? "rgba(10,0,25,0.7)" : id === "sinema" ? "rgba(0,8,14,0.65)" : id === "nikah" ? "rgba(60,30,20,0.3)" : "rgba(0,0,0,0.45)");
       ctx.fillStyle = v;
       ctx.fillRect(0, 0, W, H);
     }
@@ -601,7 +549,7 @@ export class Renderer {
       topLines.length * slh + (topLines.length && lines.length ? gap : 0) +
       lines.length * lh + (bottomLines.length && (lines.length || topLines.length) ? gap : 0) +
       bottomLines.length * slh;
-    let y = H - H * 0.1 - total + lift * unit;
+    let y = H - H * (style.id === "sinema" ? 0.16 : 0.1) - total + lift * unit;
 
     ctx.textAlign = "center";
     ctx.textBaseline = "top";

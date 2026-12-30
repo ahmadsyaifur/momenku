@@ -1,4 +1,4 @@
-export type StyleId = "ceria" | "syahdu" | "nostalgia" | "konser" | "ultah" | "nikah";
+export type StyleId = "ceria" | "syahdu" | "nostalgia" | "konser" | "ultah" | "nikah" | "sinema";
 
 export type VideoStyle = {
   id: StyleId;
@@ -49,7 +49,7 @@ export const STYLES: VideoStyle[] = [
   {
     id: "konser",
     name: "Nonton Konser",
-    description: "Energik, lampu panggung",
+    description: "Energik dengan nuansa malam",
     defaultTitle: "Malam Konser",
     music: "panggung",
     accent: "#c084fc",
@@ -60,7 +60,7 @@ export const STYLES: VideoStyle[] = [
   {
     id: "ultah",
     name: "Ulang Tahun",
-    description: "Meriah dengan konfeti",
+    description: "Meriah dan penuh warna",
     defaultTitle: "Selamat Ulang Tahun",
     music: "pesta",
     accent: "#ff7eb6",
@@ -78,6 +78,17 @@ export const STYLES: VideoStyle[] = [
     secondsPerItem: 7.5,
     transition: 1.3,
     motion: 0.07,
+  },
+  {
+    id: "sinema",
+    name: "Sinematik",
+    description: "Dramatis seperti film",
+    defaultTitle: "Kisah Kita",
+    music: "layar",
+    accent: "#e0a96d",
+    secondsPerItem: 7.5,
+    transition: 1,
+    motion: 0.1,
   },
 ];
 

@@ -5,7 +5,7 @@ Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk 
 ## Fitur
 
 - Pilih foto dan video dari galeri perangkat
-- Enam gaya video: Liburan Ceria, Umrah Syahdu, Reuni Nostalgia, Nonton Konser, Ulang Tahun, dan Pernikahan
+- Tujuh gaya video: Liburan Ceria, Umrah Syahdu, Reuni Nostalgia, Nonton Konser, Ulang Tahun, Pernikahan, dan Sinematik
 - Dimensi video vertikal (9:16), persegi (1:1), dan lanskap (16:9)
 - Teks tiga baris di awal, tengah, dan akhir video
 - Pratinjau langsung, ganti musik dan durasi, serta urutkan media dengan seret dan lepas

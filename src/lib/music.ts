@@ -7,6 +7,7 @@ export const TRACKS: Track[] = [
   { id: "panggung", name: "Lampu Panggung", description: "Beat elektronik yang energik" },
   { id: "pesta", name: "Hari Istimewa", description: "Pop pesta yang meriah" },
   { id: "janji", name: "Janji Suci", description: "Piano dan gesekan yang romantis" },
+  { id: "layar", name: "Layar Lebar", description: "Orkestra dramatis ala film" },
 ];
 
 export type MusicChoice =

@@ -18,6 +18,7 @@ const PREVIEW_FILTER: Record<StyleId, string> = {
   konser: "saturate(1.5) contrast(1.2) brightness(0.8) hue-rotate(40deg)",
   ultah: "saturate(1.4) brightness(1.1) hue-rotate(-15deg)",
   nikah: "saturate(0.8) brightness(1.12) contrast(0.9) sepia(0.15)",
+  sinema: "contrast(1.25) saturate(0.85) brightness(0.85) hue-rotate(-10deg)",
 };
 
 function StylePreview({ style, items, format }: { style: VideoStyle; items: MediaItem[]; format: FormatId }) {

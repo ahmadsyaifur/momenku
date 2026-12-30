@@ -15,7 +15,8 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/local/bin/google-chrome" });
 const page = await browser.newPage();
 await page.addScriptTag({ content: `window.exports = {}; (function(exports){${js}})(window.exports);` });
-for (const id of await page.evaluate(() => window.exports.SONG_IDS)) {
+const only = process.argv.slice(2);
+for (const id of (await page.evaluate(() => window.exports.SONG_IDS)).filter((id) => !only.length || only.includes(id))) {
   const pcm = await page.evaluate(async (id) => {
     const buf = await window.exports.compose(id);
     const l = buf.getChannelData(0), r = buf.getChannelData(1);
