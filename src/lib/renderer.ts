@@ -146,7 +146,7 @@ export class Renderer {
 
   async seek(time: number) {
     const slot = this.slot;
-    const i = Math.min(this.sources.length - 1, Math.floor(time / slot));
+    const i = Math.max(0, Math.min(this.sources.length - 1, Math.floor(time / slot)));
     const s = this.sources[i];
     if (s?.video) {
       const start = i * slot - (i > 0 ? this.fade : 0);
@@ -276,7 +276,8 @@ export class Renderer {
     ctx.restore();
   }
 
-  draw(ctx: CanvasRenderingContext2D, time: number, poster = false) {
+  draw(ctx: CanvasRenderingContext2D, at: number, poster = false) {
+    const time = Math.min(this.project.duration, Math.max(0, at));
     const n = this.sources.length;
     ctx.save();
     ctx.fillStyle = "#000";

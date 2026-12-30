@@ -85,19 +85,37 @@ export function MomenkuApp() {
   );
   const project = useMemo<Project>(() => ({ items, style, title, duration }), [items, style, title, duration]);
 
+  const trail = useRef<Step[]>(["select"]);
+
   const go = useCallback((next: Step) => {
     setStep(next);
-    if (next !== "building") window.history.pushState({ step: next }, "");
     window.scrollTo({ top: 0 });
+    if (next === "building") return;
+    const stack = trail.current;
+    const at = stack.lastIndexOf(next);
+    if (at >= 0 && at < stack.length - 1) {
+      const back = stack.length - 1 - at;
+      trail.current = stack.slice(0, at + 1);
+      window.history.go(-back);
+      return;
+    }
+    if (at === stack.length - 1) return;
+    trail.current = [...stack, next];
+    window.history.pushState({ step: next, depth: stack.length }, "");
   }, []);
 
   const hasItems = items.length > 0;
   useEffect(() => {
-    window.history.replaceState({ step: "select" }, "");
+    window.history.replaceState({ step: "select", depth: 0 }, "");
   }, []);
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const s = (e.state?.step as Step | undefined) ?? "select";
+      const depth = (e.state?.depth as number | undefined) ?? 0;
+      const stack = trail.current.slice(0, depth);
+      stack[depth] = s;
+      trail.current = stack;
+      if (s !== "select") setReturnToEdit(false);
       setStep(hasItems ? s : "select");
       setJustDownloaded(false);
       window.scrollTo({ top: 0 });

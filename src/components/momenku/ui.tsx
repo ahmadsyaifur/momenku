@@ -83,7 +83,7 @@ export function Actions({ children, className }: { children: ReactNode; classNam
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-20 -mx-5 mt-auto flex flex-col gap-3 bg-gradient-to-t from-background from-75% to-transparent px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8 lg:static lg:mx-0 lg:mt-8 lg:bg-none lg:p-0",
+        "sticky bottom-0 z-20 -mx-5 mt-auto flex flex-col gap-3 bg-gradient-to-t from-background from-75% to-transparent px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:mt-8 md:bg-none md:px-0 md:pt-0 md:pb-10 lg:pb-0",
         className,
       )}
     >

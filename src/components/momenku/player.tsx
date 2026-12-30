@@ -78,7 +78,7 @@ export function Player({
     const t0 = performance.now();
     let lastUi = 0;
     const tick = (now: number) => {
-      const t = Math.min(total, from + (now - t0) / 1000);
+      const t = Math.min(total, from + Math.max(0, now - t0) / 1000);
       timeRef.current = t;
       renderer.sync(t, true);
       paint(t);
@@ -221,7 +221,7 @@ export function Player({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <Button
           variant="secondary"
           size="icon"
@@ -232,9 +232,10 @@ export function Player({
         >
           {playing ? <Pause className="size-5 fill-current" /> : <Play className="ml-0.5 size-5 fill-current" />}
         </Button>
+        <div className="min-w-0 flex-1">
         <Slider
           aria-label="Posisi video"
-          className="flex-1 py-3"
+          className="[&_[data-slot=slider-control]]:h-9 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:data-horizontal:h-1.5"
           min={0}
           max={duration}
           step={0.1}
@@ -242,9 +243,11 @@ export function Player({
           disabled={!ready}
           onValueChange={(v) => scrub(Array.isArray(v) ? v[0] : (v as number))}
         />
-        <span className="w-[5.5rem] text-right text-sm text-muted-foreground tabular-nums">
-          {formatTime(time)} / {formatTime(duration)}
-        </span>
+        <div className="-mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>{formatTime(time)}</span>
+          <span>{formatTime(duration)}</span>
+        </div>
+        </div>
         <Button
           variant="ghost"
           size="icon"
@@ -258,6 +261,7 @@ export function Player({
         >
           <RotateCcw className="size-5" />
         </Button>
+
       </div>
     </div>
   );

@@ -68,7 +68,7 @@ export function StyleStep({
                   setPreviewing(style);
                 }}
                 aria-label={`Putar contoh ${style.name}`}
-                className="group relative z-10 size-24 shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60 md:aspect-[4/3] md:size-auto md:w-full"
+                className="group relative z-10 size-24 shrink-0 overflow-hidden rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-primary/60 md:aspect-[3/4] md:size-auto md:w-full lg:aspect-[4/5]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -100,7 +100,7 @@ export function StyleStep({
         })}
       </div>
 
-      <Actions className="lg:max-w-sm">
+      <Actions className="md:mx-auto md:w-full md:max-w-md">
         <PrimaryButton onClick={onCreate}>
           <Sparkles />
           Buat video saya

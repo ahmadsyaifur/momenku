@@ -129,7 +129,7 @@ export function DonationStep({
         </div>
       </div>
 
-      <Actions className="lg:max-w-sm">
+      <Actions className="md:w-full md:max-w-sm">
         <SecondaryButton onClick={onSkip}>Lewati</SecondaryButton>
       </Actions>
     </div>

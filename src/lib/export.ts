@@ -1,19 +1,27 @@
 import { loadMusic, playMusic, type MusicChoice } from "./music";
 import { Renderer, VIDEO_H, VIDEO_W, type Project } from "./renderer";
 
-const TYPES = [
-  "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-  "video/mp4;codecs=avc1,mp4a",
+const AVC = ["avc1.42E01F", "avc1.4D401F", "avc1.640028", "avc1.42E01E"];
+const WITH_AUDIO = [
+  ...AVC.map((c) => `video/mp4;codecs=${c},mp4a.40.2`),
+  ...AVC.map((c) => `video/mp4;codecs=${c},opus`),
+  "video/webm;codecs=h264,opus",
   "video/mp4",
   "video/webm;codecs=vp9,opus",
   "video/webm;codecs=vp8,opus",
   "video/webm",
 ];
+const VIDEO_ONLY = [...AVC.map((c) => `video/mp4;codecs=${c}`), "video/mp4;codecs=avc1", ...WITH_AUDIO];
 
-export function pickMimeType(): string | null {
+export function pickMimeType(withAudio = true): string | null {
   if (typeof MediaRecorder === "undefined") return null;
   if (typeof HTMLCanvasElement.prototype.captureStream !== "function") return null;
-  return TYPES.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+  const list = withAudio ? WITH_AUDIO : VIDEO_ONLY;
+  const found = list.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+  // WebKit records H.264 and AAC under the plain MP4 type.
+  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent);
+  if (webkit && !found.includes("mp4a") && MediaRecorder.isTypeSupported("video/mp4")) return "video/mp4";
+  return found;
 }
 
 export function createAudioContext(): AudioContext {
@@ -36,7 +44,7 @@ export async function exportVideo(
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
 ): Promise<ExportResult> {
-  const mime = pickMimeType();
+  const mime = pickMimeType(music.kind !== "none");
   if (mime === null) throw new Error("unsupported");
   canvas.width = VIDEO_W;
   canvas.height = VIDEO_H;

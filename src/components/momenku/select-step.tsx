@@ -157,7 +157,7 @@ export function SelectStep({
         }}
       />
 
-      <Actions className="md:flex-row">
+      <Actions className="md:grid md:grid-cols-2">
         <SecondaryButton onClick={() => inputRef.current?.click()} disabled={importing > 0}>
           {importing > 0 ? <Loader2 className="animate-spin" /> : <ImagePlus />}
           <span className="md:hidden">Tambah dari HP</span>

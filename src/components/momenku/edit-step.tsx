@@ -342,14 +342,14 @@ export function EditStep({
   return (
     <div className="flex flex-1 flex-col">
       <StepHeading title="Edit video Anda" />
-      <div className="flex flex-1 flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-8 lg:flex-none lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-x-12">
+      <div className="flex flex-1 flex-col gap-4 md:gap-5 lg:grid lg:flex-none lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12">
         <Player
           project={project}
           music={music}
           paused={panel !== null || progress !== null}
-          className="mx-auto w-full max-w-[min(100%,calc(52dvh*0.8))] md:sticky md:top-8 md:row-span-2 md:max-w-none"
+          className="mx-auto w-full max-w-[min(100%,calc(44dvh*0.8))] md:max-w-[min(100%,calc(55dvh*0.8))] lg:sticky lg:top-8 lg:row-span-2 lg:max-w-none"
         />
-        <div className="flex flex-col">
+        <div className="flex flex-col md:mx-auto md:w-full md:max-w-xl lg:mx-0 lg:max-w-none">
           <p className="mb-3 hidden text-sm text-muted-foreground md:block">
             Gaya <span className="font-semibold text-foreground">{project.style.name}</span>
           </p>
@@ -359,7 +359,7 @@ export function EditStep({
                 key={t.id}
                 variant="outline"
                 onClick={() => setPanel(t.id)}
-                className="h-auto min-h-16 flex-col items-start justify-center gap-1 rounded-2xl px-4 py-3 text-left whitespace-normal dark:border-primary/30 dark:bg-primary/5 dark:hover:bg-primary/12"
+                className="h-auto min-h-15 flex-col items-start justify-center gap-0.5 rounded-2xl px-3.5 py-2.5 md:px-4 md:py-3 text-left whitespace-normal dark:border-primary/30 dark:bg-primary/5 dark:hover:bg-primary/12"
               >
                 <span className="flex items-center gap-2 text-[0.95rem] font-semibold text-primary">
                   <t.icon className="size-4" />
@@ -378,7 +378,7 @@ export function EditStep({
           )}
 
         </div>
-          <Actions className="md:static md:mx-0 md:mt-0 md:bg-none md:p-0 md:pt-3">
+          <Actions className="static mx-0 mt-auto bg-none px-0 pt-1 md:mx-auto md:mt-0 md:w-full md:max-w-xl lg:mx-0 lg:max-w-none">
             <PrimaryButton onClick={download}>
               <Download />
               Unduh video (gratis)

@@ -38,6 +38,6 @@ npm start
 
 ## Catatan
 
-- Format unduhan mengikuti dukungan browser: MP4 di Safari dan Chrome terbaru, WebM di browser lain.
+- Format unduhan mengikuti dukungan browser. Aplikasi mengutamakan MP4 dengan H.264 dan memakai WebM jika MP4 tidak tersedia.
 - Pembuatan video berlangsung secara real time, jadi halaman perlu tetap terbuka.
 - Untuk menerima donasi sungguhan, ganti kotak QRIS contoh di `src/components/momenku/donation-step.tsx` dengan kode QRIS Anda.
