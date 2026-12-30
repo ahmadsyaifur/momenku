@@ -261,7 +261,7 @@ export function EditStep({
     { id: "music" as const, label: "Ganti musik", icon: Music, hint: musicName(music) },
     { id: "length" as const, label: "Lebih pendek", icon: Scissors, hint: formatTime(project.duration) },
     { id: "title" as const, label: "Atur teks", icon: Type, hint: textHint },
-    { id: "order" as const, label: "Atur foto", icon: Images, hint: `${project.items.length} media` },
+    { id: "order" as const, label: "Atur urutan foto/video", icon: Images, hint: `${project.items.length} media` },
   ];
 
   const close = (o: boolean) => !o && setPanel(null);
@@ -328,7 +328,7 @@ export function EditStep({
               Unduh video (gratis)
             </PrimaryButton>
             <p className="text-center text-sm text-muted-foreground">
-              Gratis, dengan logo Momenku di pojok. Suka hasilnya?{" "}
+              Gratis sepenuhnya. Suka hasilnya?{" "}
               <button type="button" onClick={onDonate} className="font-semibold text-primary underline underline-offset-4">
                 Anda boleh berdonasi.
               </button>
@@ -371,7 +371,7 @@ export function EditStep({
         />
       </Panel>
 
-      <Panel open={panel === "order"} onOpenChange={close} title="Atur foto" description="Seret media untuk mengubah urutannya. Di layar sentuh, tahan sebentar lalu geser.">
+      <Panel open={panel === "order"} onOpenChange={close} title="Atur urutan foto/video" description="Seret media untuk mengubah urutannya. Di layar sentuh, tahan sebentar lalu geser.">
         <OrderPanel items={project.items} onMove={onMove} onRemove={onRemove} onAddMore={onAddMore} />
         <PrimaryButton onClick={() => setPanel(null)}>Selesai</PrimaryButton>
       </Panel>

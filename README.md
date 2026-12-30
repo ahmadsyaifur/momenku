@@ -12,7 +12,7 @@ Aplikasi web untuk mengubah foto dan video menjadi video rekap. Dirancang untuk 
 - Teks tiga baris di awal, tengah, dan akhir video
 - Pratinjau langsung, ganti musik dan durasi, serta urutkan media dengan seret dan lepas
 - Unduh video gratis, dengan logo Momenku kecil di pojok kiri atas sepanjang video
-- Halaman donasi dengan QRIS contoh
+- Halaman donasi dengan QRIS ARFAMADA DIGITAL, yang bisa dipindai atau diunduh
 
 Semua pemrosesan terjadi di browser. Foto dan video pengguna tidak diunggah ke server.
 
@@ -45,4 +45,4 @@ npm start
 
 - Format unduhan mengikuti dukungan browser. Aplikasi mengutamakan MP4 dengan H.264 dan memakai WebM jika MP4 tidak tersedia.
 - Browser yang mendukung WebCodecs mengekspor lebih cepat dari waktu putar. Browser lain merekam secara real time. Halaman perlu tetap terbuka selama proses.
-- Untuk menerima donasi sungguhan, ganti kotak QRIS contoh di `src/components/momenku/donation-step.tsx` dengan kode QRIS Anda.
+- QRIS donasi ada di `public/qris.png`. Ganti berkas itu jika kode pembayarannya berubah.

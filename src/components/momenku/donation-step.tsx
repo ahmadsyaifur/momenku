@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Heart } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CheckCircle2, Download, Heart } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -10,36 +10,6 @@ import { Actions, SecondaryButton, StepHeading } from "./ui";
 
 const AMOUNTS = [5000, 10000, 25000];
 const rupiah = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
-
-function SampleQr() {
-  // A decorative pattern only; it encodes nothing.
-  const cells: [number, number][] = [];
-  let seed = 7;
-  for (let y = 0; y < 21; y++) {
-    for (let x = 0; x < 21; x++) {
-      const corner = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
-      seed = (seed * 16807) % 2147483647;
-      if (!corner && seed % 2) cells.push([x, y]);
-    }
-  }
-  return (
-    <svg viewBox="0 0 21 21" className="absolute inset-4 size-[calc(100%-2rem)] opacity-[0.09]" aria-hidden>
-      {cells.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="currentColor" />
-      ))}
-      {[
-        [0, 0],
-        [14, 0],
-        [0, 14],
-      ].map(([x, y]) => (
-        <g key={`${x}${y}`}>
-          <rect x={x + 0.5} y={y + 0.5} width={6} height={6} fill="none" stroke="currentColor" />
-          <rect x={x + 2} y={y + 2} width={3} height={3} fill="currentColor" />
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 export function DonationStep({
   downloaded,
@@ -113,18 +83,27 @@ export function DonationStep({
         </div>
 
         <div className="flex flex-col items-center gap-4 md:pt-4">
-          <div className="relative grid aspect-square w-full max-w-[17rem] place-items-center rounded-3xl border-2 border-dashed border-primary/35 bg-card/70 p-4 text-center md:max-w-xs">
-            <SampleQr />
-            <div className="relative">
-              <p className="text-3xl font-bold tracking-wide">QRIS</p>
-              <p className="mt-1 text-sm text-muted-foreground">contoh, bukan kode asli</p>
-              <p className="mt-4 inline-block rounded-full bg-primary/12 px-3 py-1 text-sm font-semibold text-primary" aria-live="polite">
-                {amount > 0 ? rupiah(amount) : "Masukkan nominal"}
-              </p>
-            </div>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/qris.png"
+            alt="QRIS ARFAMADA DIGITAL"
+            width={1200}
+            height={1243}
+            className="h-auto w-full max-w-[17rem] rounded-3xl md:max-w-xs"
+          />
+          <p className="rounded-full bg-primary/12 px-3 py-1 text-sm font-semibold text-primary" aria-live="polite">
+            {amount > 0 ? rupiah(amount) : "Masukkan nominal"}
+          </p>
+          <a
+            href="/qris.png"
+            download="QRIS-ARFAMADA-DIGITAL.png"
+            className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-2xl px-5 text-base font-semibold")}
+          >
+            <Download />
+            Unduh QRIS
+          </a>
           <p className="max-w-xs text-center text-sm text-muted-foreground">
-            Pindai dengan aplikasi bank atau dompet digital.
+            Pindai dengan aplikasi bank atau dompet digital, lalu masukkan nominalnya.
           </p>
         </div>
       </div>
